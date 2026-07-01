@@ -1,0 +1,10 @@
+mode: auto
+rscript: Rscript
+llm:
+  enabled: false
+  base_url: https://api.openai.com/v1
+  model: gpt-4o-mini
+  api_key_env: MS_AGENT_LLM_API_KEY
+  timeout_sec: 60
+  max_tokens: 600
+  temperature: 0.2

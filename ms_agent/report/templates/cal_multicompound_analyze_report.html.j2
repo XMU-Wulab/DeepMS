@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="{{ html_lang | default('zh-CN') }}">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{ title }}</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial,
+           "Source Han Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+           margin: 0; background: #fff; color: #1a1a1a; }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 28px 22px; font-size: 17px; line-height: 1.65; }
+    h1 { font-size: 34px; margin: 0 0 14px; font-weight: 700; }
+    h2 { font-size: 24px; margin: 28px 0 12px; border-bottom: 1px solid rgba(0,0,0,0.12); padding-bottom: 8px; }
+    .muted { color: rgba(0,0,0,0.55); font-size: 0.95em; margin: 6px 0 16px; word-break: break-all; }
+    .report-meta { font-size: 13px; line-height: 1.35; margin: 3px 0 5px; word-break: break-all; }
+    .report-meta code { font-size: 0.96em; padding: 1px 5px; }
+    .analyte-divider { border: 0; border-top: 2px solid rgba(0,0,0,0.12); margin: 48px 0 32px; }
+    .card { background: #f7f7f8; border: 1px solid rgba(0,0,0,0.08); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+    .ok { border-left: 4px solid #2e7d32; }
+    .fail { border-left: 4px solid #c62828; }
+    .warn { border-left: 4px solid #f9a825; }
+    .badge { display: inline-flex; padding: 0 10px; border-radius: 999px; font-size: 0.94em; font-weight: 600; }
+    .badge-ok { background: #e8f5e9; color: #1b5e20; }
+    .badge-fail { background: #ffebee; color: #b71c1c; }
+    .badge-warn { background: #fff8e1; color: #e65100; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { border-bottom: 1px solid rgba(0,0,0,0.08); padding: 8px 10px; text-align: center; vertical-align: middle; }
+    th { background: #ececee; }
+    th.peak-ratio-th { white-space: normal; line-height: 1.35; font-size: 0.9em; min-width: 6.5em; max-width: 11em; word-break: break-word; vertical-align: middle; }
+    .num { font-variant-numeric: tabular-nums; }
+    .pass { color: #1b5e20; font-weight: 600; }
+    .nopass { color: #b71c1c; font-weight: 600; }
+    .linear-calib-fig { max-width: min(486px, 95%); height: auto; display: block; margin: 12px 0; border-radius: 8px; border: 1px solid rgba(0,0,0,0.12); }
+    .selectivity-fig { max-width: 200px; max-height: 140px; object-fit: contain; border-radius: 6px; border: 1px solid rgba(0,0,0,0.12); }
+    .table-scroll { overflow-x: auto; max-width: 100%; }
+    .strip-title { font-weight: 700; margin: 12px 0 6px; }
+    code { background: #eee; padding: 2px 6px; border-radius: 6px; font-size: 0.92em; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>{{ title }}</h1>
+    <p class="muted report-meta">{{ labels.generated_at }}{% if html_lang == 'en' %}: {% else %}：{% endif %}{{ generated_at }}</p>
+
+    {% if study_overview is defined %}
+    <h2>{{ study_overview.h2_title }}</h2>
+    <div class="card ok">
+      <table>
+        <thead><tr><th>{{ labels.table_item }}</th><th>{{ labels.table_value }}</th></tr></thead>
+        <tbody>
+          {% for r in study_overview.shared_rows %}
+          <tr><td style="text-align:left;">{{ r.label }}</td><td style="text-align:left;">{{ r.value }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+
+    {% for section in analyte_sections %}
+    {% if not loop.first %}<hr class="analyte-divider" />{% endif %}
+    <h1>{{ section.section_title }}</h1>
+
+    {% set ov = section.analyte_overview %}
+    <h2>{{ ov.h2_title }}</h2>
+    <div class="card ok">
+      <table>
+        <thead><tr><th>{{ labels.table_item }}</th><th>{{ labels.table_value }}</th></tr></thead>
+        <tbody>
+          {% for r in ov.analyte_rows %}
+          <tr><td style="text-align:left;">{{ r.label }}</td><td style="text-align:left;">{{ r.value }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% include '_cal_analyze_core_sections.html.j2' %}
+    {% endfor %}
+  </div>
+</body>
+</html>

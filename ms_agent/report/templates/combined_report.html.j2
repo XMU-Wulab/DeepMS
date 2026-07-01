@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="{{ html_lang | default('zh-CN') }}">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{ title }}</title>
+  <style>
+    :root{
+      --bg: #ffffff;
+      --card: #f7f7f8;
+      --border: rgba(0,0,0,0.08);
+      --text: #1a1a1a;
+      --muted: rgba(0,0,0,0.55);
+      --accent: #1565c0;
+    }
+    body {
+      font-family: -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Noto Sans", "PingFang SC", "Microsoft YaHei", sans-serif;
+      margin: 0; background: var(--bg); color: var(--text);
+    }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 28px 22px;
+            font-size: 17px; line-height: 1.55; }
+    h1 { font-size: 23px; margin: 0 0 8px; color: #111; }
+    h2 { font-size: 17px; margin: 22px 0 10px; color: #111; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 920px) { .grid { grid-template-columns: 1fr 1fr; } }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code { background: #eee; color: #111; padding: 1px 5px; border-radius: 6px; }
+    .table-wrap { overflow: auto; max-height: 620px; }
+    table {
+      border-collapse: collapse;
+      font-size: 13px;
+      width: max-content;
+      min-width: 100%;
+    }
+    th, td {
+      border-bottom: 1px solid rgba(0,0,0,0.08);
+      padding: 6px 8px;
+      text-align: left;
+      white-space: nowrap;
+    }
+    th { position: sticky; top: 0; background: #ececee; color: #111; }
+    .kvs { display: grid; grid-template-columns: 1fr; gap: 6px; }
+    .kv { display: flex; gap: 10px; align-items: baseline; justify-content: space-between; border-bottom: 1px dashed rgba(0,0,0,0.12); padding-bottom: 6px; }
+    .kv:last-child { border-bottom: none; padding-bottom: 0; }
+    .kv .k { color: var(--muted); }
+    .kv .v { font-variant-numeric: tabular-nums; }
+    .note { margin: 6px 0; }
+    .pager { margin-top: 8px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .pager button { padding: 4px 8px; border-radius: 6px; border: 1px solid rgba(0,0,0,0.2); background: #fff; color: #111; cursor: pointer; }
+    .pager button.disabled { opacity: 0.4; cursor: not-allowed; }
+    .pager .info { font-size: 13px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>{{ title }}</h1>
+    <div class="muted">{{ labels.subtitle }}{{ "%Y-%m-%d %H:%M:%S"|strftime }}</div>
+
+    <h2>{{ labels.files_links }}</h2>
+    <div class="card">
+      <div class="note">- {{ labels.combined_table }}<code>{{ links.combined_csv }}</code></div>
+      {% if links.pos_report %}
+        <div class="note">- {{ labels.pos_report }}<a href="{{ links.pos_report }}">{{ labels.open_link }}</a></div>
+      {% endif %}
+      {% if links.neg_report %}
+        <div class="note">- {{ labels.neg_report }}<a href="{{ links.neg_report }}">{{ labels.open_link }}</a></div>
+      {% endif %}
+    </div>
+
+    <div class="grid">
+      <div>
+        <h2>{{ labels.summary_heading }}</h2>
+        <div class="card">
+          <div class="kvs">
+            <div class="kv"><div class="k">{{ labels.total_rows }}</div><div class="v">{{ total_rows }}</div></div>
+            {% for k, v in summary.items() %}
+              <div class="kv"><div class="k">{{ k }}</div><div class="v">{{ v }}</div></div>
+            {% endfor %}
+          </div>
+          <div class="muted" style="margin-top: 8px;">
+            {{ labels.matched_hint }}
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h2>{{ labels.notes_heading }}</h2>
+        <div class="card">
+          {% if notes and notes|length > 0 %}
+            {% for n in notes %}
+              <div class="note">- {{ n }}</div>
+            {% endfor %}
+          {% else %}
+            <div class="muted">{{ labels.none }}</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    {% if figures and figures|length > 0 %}
+      <h2>{{ labels.figures_heading }}</h2>
+      <div class="card">
+        {% for f in figures %}
+          <div class="note">- <code>{{ f }}</code></div>
+          <div style="margin: 8px 0 18px;">
+            <img src="{{ f }}" alt="{{ f }}" style="max-width: 100%; border-radius: 10px; border: 1px solid rgba(0,0,0,0.1);" />
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <h2>{{ labels.table_preview.format(preview=preview_rows, total=total_rows) }}</h2>
+    <div class="card table-wrap">
+      <table class="paginate" data-page-size="10">
+        <thead>
+          <tr>
+            {% for c in table_columns %}
+              <th>{{ c }}</th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in table_rows %}
+            <tr>
+              {% for c in table_columns %}
+                <td>{{ r[c] }}</td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <div class="pager"></div>
+    </div>
+  </div>
+
+  <script>
+    const pagerInfoTemplate = {{ labels.pager_info | tojson }};
+    const pagerPrevLabel = {{ labels.pager_prev | tojson }};
+    const pagerNextLabel = {{ labels.pager_next | tojson }};
+
+    (function() {
+      const tables = document.querySelectorAll("table.paginate");
+      tables.forEach(table => {
+        const pageSize = parseInt(table.dataset.pageSize || "50", 10);
+        const tbody = table.querySelector("tbody");
+        if (!tbody) return;
+        const rows = Array.from(tbody.querySelectorAll("tr"));
+        if (rows.length <= pageSize) return;
+
+        let page = 0;
+        const pager = table.nextElementSibling && table.nextElementSibling.classList.contains("pager")
+          ? table.nextElementSibling
+          : null;
+        const render = () => {
+          rows.forEach((r, i) => {
+            const start = page * pageSize;
+            const end = start + pageSize;
+            r.style.display = (i >= start && i < end) ? "" : "none";
+          });
+          if (pager) {
+            pager.innerHTML = "";
+            const totalPages = Math.ceil(rows.length / pageSize);
+            const info = document.createElement("span");
+            info.className = "info";
+            info.textContent = pagerInfoTemplate
+              .replace("{page}", String(page + 1))
+              .replace("{total_pages}", String(totalPages))
+              .replace("{rows}", String(rows.length));
+            const prev = document.createElement("button");
+            prev.textContent = pagerPrevLabel;
+            prev.disabled = page === 0;
+            prev.className = prev.disabled ? "disabled" : "";
+            prev.onclick = () => { if (page > 0) { page -= 1; render(); } };
+            const next = document.createElement("button");
+            next.textContent = pagerNextLabel;
+            next.disabled = page >= totalPages - 1;
+            next.className = next.disabled ? "disabled" : "";
+            next.onclick = () => { if (page < totalPages - 1) { page += 1; render(); } };
+            pager.className = "pager";
+            pager.appendChild(prev);
+            pager.appendChild(next);
+            pager.appendChild(info);
+          }
+        };
+        render();
+      });
+    })();
+  </script>
+</body>
+</html>

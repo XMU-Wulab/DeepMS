@@ -1,0 +1,231 @@
+﻿<!doctype html>
+<html lang="{{ html_lang | default('zh-CN') }}">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{ title }}</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial,
+           "Source Han Sans SC", "Source Han Sans CN", "Noto Sans CJK SC", "Noto Sans",
+           "WenQuanYi Zen Hei", "PingFang SC", "Microsoft YaHei", "SimHei", "Arial Unicode MS", sans-serif;
+           margin: 0; background: #fff; color: #1a1a1a; }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 28px 22px; font-size: 17px; line-height: 1.65; color: #222; }
+    h1 { font-size: 38px; line-height: 1.25; margin: 0 0 14px; color: #111; font-weight: 700; }
+    h2 { font-size: 26px; margin: 28px 0 12px; border-bottom: 1px solid rgba(0,0,0,0.12); padding-bottom: 8px; color: #111; font-weight: 700; }
+    h3 { font-size: 20px; margin: 18px 0 8px; font-weight: 600; color: #111; }
+    h4 { font-size: 17px; margin: 12px 0 6px; font-weight: 600; color: #111; }
+    .muted { color: rgba(0,0,0,0.55); font-size: 0.95em; margin: 6px 0 16px; word-break: break-all; }
+    .report-meta, .muted-path { font-size: 13px; line-height: 1.35; margin: 3px 0 5px; word-break: break-all; }
+    .report-meta code, .muted-path code { font-size: 0.96em; padding: 1px 5px; }
+    .card { background: #f7f7f8; border: 1px solid rgba(0,0,0,0.08); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+    .ok { border-left: 4px solid #2e7d32; }
+    .fail { border-left: 4px solid #c62828; }
+    .warn { border-left: 4px solid #f9a825; }
+    /* 涓庛€屾湰娆″垎鏋愮粨鏋滐細銆嶅悓琛岋細鐣ヤ笂绉讳互涓庡姞绮楁爣绛惧強涓枃鍩虹嚎瀵归綈锛堜笌 methodology_report 涓€鑷达級 */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 10px;
+      min-height: 1.4em;
+      box-sizing: border-box;
+      border-radius: 999px;
+      font-size: 0.94em;
+      font-weight: 600;
+      line-height: 1.2;
+      vertical-align: middle;
+      position: relative;
+      top: -0.12em;
+    }
+    .badge-ok { background: #e8f5e9; color: #1b5e20; }
+    .badge-fail { background: #ffebee; color: #b71c1c; }
+    .badge-warn { background: #fff8e1; color: #e65100; }
+    table { width: 100%; border-collapse: collapse; font-size: inherit; margin-top: 10px; }
+    th, td { border-bottom: 1px solid rgba(0,0,0,0.08); padding: 8px 10px; text-align: center; vertical-align: middle;
+              word-break: break-word; }
+    th { background: #ececee; color: #111; }
+    th.peak-ratio-th { white-space: normal; line-height: 1.35; font-size: 0.9em; min-width: 6.5em; max-width: 11em; word-break: break-word; vertical-align: middle; }
+    .num { text-align: center; font-variant-numeric: tabular-nums; }
+    .pass { color: #1b5e20; font-weight: 600; }
+    .nopass { color: #b71c1c; font-weight: 600; }
+    .fig { max-width: min(520px, 95%); height: auto; display: block; margin: 12px 0 4px;
+           border-radius: 8px; border: 1px solid rgba(0,0,0,0.12); }
+    .linear-calib-fig-para { text-align: left; }
+    .linear-calib-fig {
+      max-width: min(486px, 49.5%);
+      width: min(486px, 49.5%);
+      height: auto;
+      display: block;
+      margin-left: 0;
+      margin-right: auto;
+      border-radius: 8px;
+      border: 1px solid rgba(0,0,0,0.12);
+    }
+    .linear-equation-note {
+      font-size: inherit;
+      line-height: inherit;
+      color: inherit;
+      margin: 14px 0 10px;
+    }
+    .linear-equation-note code { font-size: inherit; padding: 2px 6px; border-radius: 6px; }
+    table.linear-weight-r2-mini {
+      width: auto;
+      max-width: 100%;
+      margin-top: 6px;
+      margin-bottom: 2px;
+      border-collapse: collapse;
+      font-size: 0.95em;
+      table-layout: auto;
+    }
+    table.linear-weight-r2-mini th,
+    table.linear-weight-r2-mini td {
+      border: 1px solid rgba(0,0,0,0.12);
+      padding: 6px 11px;
+      text-align: center;
+      vertical-align: middle;
+      border-bottom: 1px solid rgba(0,0,0,0.12);
+    }
+    table.linear-weight-r2-mini th.linear-weight-r2-corner {
+      font-weight: 600;
+      background: rgba(0,0,0,0.06);
+      white-space: nowrap;
+    }
+    table.linear-weight-r2-mini tr:first-child th:not(.linear-weight-r2-corner) {
+      font-weight: 600;
+      background: rgba(0,0,0,0.04);
+    }
+    table.linear-weight-r2-mini tr.linear-weight-r2-row-npass th.linear-weight-r2-corner,
+    table.linear-weight-r2-mini tr.linear-weight-r2-row-npass td {
+      background: rgba(0,0,0,0.02);
+    }
+    table.linear-weight-r2-mini sup { font-size: 0.72em; line-height: 0; }
+    .linear-weight-r2-caption { margin-top: 12px; margin-bottom: 0; line-height: 1.55; }
+    p.linear-weight-r2-winner {
+      margin-top: 10px;
+      margin-bottom: 0;
+      line-height: 1.55;
+      font-size: 0.96em;
+    }
+    .strip-title { font-weight: 700; color: #111; margin: 12px 0 6px; }
+    code { background: #eee; padding: 2px 6px; border-radius: 6px; font-size: 0.92em; }
+    /* 瀹借〃鍗曠嫭妯悜婊氬姩锛屾爣棰樹笌璇存槑涓嶈窡鐫€婊戣蛋 */
+    .table-scroll {
+      overflow-x: auto;
+      max-width: 100%;
+      margin-top: 8px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .table-scroll > table { margin-top: 0; width: max-content; min-width: 100%; table-layout: auto; }
+    .table-scroll > table th,
+    .table-scroll > table td { white-space: nowrap; }
+    table td .selectivity-fig, table th .selectivity-fig {
+      max-width: 160px; max-height: 110px; width: auto; height: auto;
+    }
+    .selectivity-fig {
+      max-width: 200px; max-height: 140px; width: auto; height: auto; object-fit: contain;
+      border-radius: 6px; border: 1px solid rgba(0,0,0,0.12); display: block; margin: 4px auto 0;
+    }
+    .methodology-inbatch-qc .strip-title.strip-before-data-table { margin-bottom: 14px; }
+    .methodology-inbatch-qc .strip-before-data-table + .table-scroll { margin-top: 2px; }
+    .methodology-overview-card table {
+      table-layout: fixed;
+      margin-top: 8px;
+      margin-bottom: 4px;
+    }
+    .methodology-overview-card th:first-child,
+    .methodology-overview-card td:first-child {
+      width: 33.333%;
+      box-sizing: border-box;
+    }
+    .methodology-overview-card th,
+    .methodology-overview-card td {
+      min-width: 0;
+    }
+  </style>
+</head>
+<body>
+{# 涓庢柟娉曞 methodology_report 涓€鑷达細鐪熷€煎垽鏂伩鍏?numpy.bool_ 璇垽 #}
+{% macro methodology_pass_class(flag) -%}
+{%- if flag is not defined or flag is none -%}muted{%- elif flag -%}pass{%- else -%}nopass{%- endif -%}
+{%- endmacro %}
+{% macro methodology_card_class(flag) -%}
+{%- if flag is not defined or flag is none -%}warn{%- elif flag -%}ok{%- else -%}fail{%- endif -%}
+{%- endmacro %}
+{% macro methodology_indicator_badge(flag, ok_label, fail_label) -%}
+  {% if flag is not defined or flag is none %}
+  <span class="badge badge-warn" style="margin:0 8px 0 6px;">{{ labels.badge_not_evaluated }}</span>
+  {% elif flag %}
+  <span class="badge badge-ok" style="margin:0 8px 0 6px;">{{ ok_label }}</span>
+  {% else %}
+  <span class="badge badge-fail" style="margin:0 8px 0 6px;">{{ fail_label }}</span>
+  {% endif %}
+{%- endmacro %}
+  {% set analyte_display_zh = analyte_display_zh | default('待测物' if html_lang != 'en' else 'Analyte') %}
+  {% set is_display_zh = is_display_zh | default('内标' if html_lang != 'en' else 'IS') %}
+  <div class="wrap">
+    <h1>{{ title }}</h1>
+    <p class="muted report-meta">{{ labels.generated_at }}{% if html_lang == 'en' %}: {% else %}：{% endif %}{{ generated_at }}</p>
+    {% if pk_overview is defined and not pk_overview.has_template %}
+    <p class="muted">
+      {% if html_lang == 'en' %}Missing {% else %}未找到{% endif %}<code>{% if isr_html_report %}{{ labels.pk_template_isr }}{% else %}{{ labels.pk_template_pk }}{% endif %}</code>{{ labels.pk_template_missing_hint }}
+    </p>
+    {% endif %}
+
+    {% if pk_overview is defined %}
+    {% set ov = pk_overview %}
+    <h2>{{ ov.h2_title }}</h2>
+    <div class="card ok methodology-overview-card">
+      <p class="strip-title" style="margin-top:4px;">{{ labels.overview_guidance }}</p>
+      <table>
+        <thead>
+          <tr><th>{{ labels.table_item }}</th><th>{{ labels.table_value }}</th></tr>
+        </thead>
+        <tbody>
+          {% for r in ov.guiding_rows %}
+          <tr><td style="text-align:left;">{{ r.label }}</td><td style="text-align:left;">{{ r.value }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <p class="strip-title" style="margin-top:14px;">{{ labels.overview_samples }}</p>
+      <table>
+        <thead>
+          <tr><th>{{ labels.table_item }}</th><th>{{ labels.table_value }}</th></tr>
+        </thead>
+        <tbody>
+          {% for r in ov.sample_rows %}
+          <tr><td style="text-align:left;">{{ r.label }}</td><td style="text-align:left;">{{ r.value }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <p class="strip-title" style="margin-top:14px;">{{ labels.overview_assay_content }}</p>
+      <table>
+        <thead>
+          <tr><th>{{ labels.table_item }}</th><th>{{ labels.table_value }}</th></tr>
+        </thead>
+        <tbody>
+          {% for r in ov.analyte_rows %}
+          <tr><td style="text-align:left;">{{ r.label }}</td><td style="text-align:left;">{{ r.value }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <p class="strip-title" style="margin-top:14px;">{{ labels.overview_method }}</p>
+      <table>
+        <thead>
+          <tr><th>{{ labels.table_item }}</th><th>{{ labels.table_value }}</th></tr>
+        </thead>
+        <tbody>
+          {% for r in ov.method_rows %}
+          <tr><td style="text-align:left;">{{ r.label }}</td><td style="text-align:left;">{{ r.value }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+
+    {% include '_pk_analyze_core_sections.html.j2' %}
+  </div>
+</body>
+</html>

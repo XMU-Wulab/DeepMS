@@ -1,0 +1,48 @@
+Parameter,Value,Description
+Pressure lower_bound,0,压力下限 psi
+Pressure upper_bound,9000,压力上限 psi
+Total_Flow,0.3500,总流速 mL/min
+Pump_B_Conc,10.0,B 相初始比例 %
+Acquisition_Duration,3.50,采集总时长 min；建议与 Stop_Time 一致
+Start_time,0.01,Time Program 起始事件时间 min
+Time_1_Min,0.01,洗脱程序第 1 步时间 min；增加/减少梯度点时按 Time_N_Min 和 Time_N_B 成对增删
+Time_1_B,10,洗脱程序第 1 步 B 相比例 %
+Time_2_Min,0.80,洗脱程序第 2 步时间 min
+Time_2_B,90,洗脱程序第 2 步 B 相比例 %
+Time_3_Min,2.50,洗脱程序第 3 步时间 min
+Time_3_B,90,洗脱程序第 3 步 B 相比例 %
+Time_4_Min,2.60,洗脱程序第 4 步时间 min
+Time_4_B,10,洗脱程序第 4 步 B 相比例 %
+Time_5_Min,3.50,洗脱程序第 5 步时间 min
+Time_5_B,10,洗脱程序第 5 步 B 相比例 %
+Stop_Time,3.50,结束时间 min；脚本会把 Stop 行放到最后一个 Time_N 后面
+Rinsing_Volume,200,进样器清洗体积 uL
+Needle_Stroke,54,进样针行程 mm
+Rinsing Speed,35,清洗速度 uL/sec
+Sampling_Speed,5.0,吸样速度 uL/sec
+Purge_Time,25.0,Purge 时间 min
+Rinse_Dip_Time,0,针浸泡时间 sec
+Rinse_Mode,Before and after aspiration,清洗模式；可选 No rinsing / Before aspiration / After aspiration / Before and after aspiration
+Use_Autosampler,Yes,是否启用自动进样器 Yes/No
+Cooler_Enabled,Yes,样品盘制冷是否启用 Yes/No
+Cooler_Temperature,15,样品盘制冷温度 deg C
+Control_Vial_Needle_Stroke,52,控制瓶针行程 mm
+Rack_Changer_Stack_A_Needle_Stroke,45,进样盘 A 针行程 mm
+Rack_Changer_Stack_B_Needle_Stroke,45,进样盘 B 针行程 mm
+Rack_Changer_Stack_C_Needle_Stroke,45,进样盘 C 针行程 mm
+Rack_Changer_Stack_D_Needle_Stroke,45,进样盘 D 针行程 mm
+Oven_Temperature,40,柱温箱温度 deg C
+Max_Oven_Temperature,85,最高限制柱温 deg C
+Valve_Step1_Time,3.50,Valco 阀 Step1 时间 min；通常与 Stop_Time 一致
+MS_Polarity,Positive,离子模式 Positive/Negative
+MS_Resolution_Q1,Unit,Q1 分辨率 Low/Unit/High/Open
+MS_Resolution_Q3,Unit,Q3 分辨率 Low/Unit/High/Open
+MS_Intensity_Threshold,0,Advanced MS intensity threshold
+MS_Settling_Time,0,Advanced MS settling time ms
+MS_Pause_Between_Mass_Ranges,5.007,Advanced MS pause between mass ranges ms
+MRM_1_Q1,237.100,第 1 个离子对 Q1 Mass Da；增加/减少离子对时按 MRM_N_Q1/Q3/Dwell_Time 成组增删
+MRM_1_Q3,194.100,第 1 个离子对 Q3 Mass Da
+MRM_1_Dwell_Time,50.0,第 1 个离子对 dwell time msec
+MRM_2_Q1,240.000,第 2 个离子对 Q1 Mass Da
+MRM_2_Q3,184.000,第 2 个离子对 Q3 Mass Da
+MRM_2_Dwell_Time,50.0,第 2 个离子对 dwell time msec

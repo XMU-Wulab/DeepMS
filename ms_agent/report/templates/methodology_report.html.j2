@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="{{ html_lang | default('zh-CN') }}">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{ title }}</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial,
+           "Source Han Sans SC", "Source Han Sans CN", "Noto Sans CJK SC", "Noto Sans",
+           "PingFang SC", "Microsoft YaHei", sans-serif;
+           margin: 0; background: #ffffff; color: #1a1a1a; }
+    /* 正文/表格/图注/徽章等基准字号（标题 h1–h4、card-block-title 另设绝对字号，不随此缩小） */
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 28px 22px;
+            font-size: 17px; line-height: 1.65; color: #222; }
+    /* 报告主标题（如 LC-MS定量方法学开发报告）：全页最大字号，高于章节 h2 */
+    h1 { font-size: 40px; line-height: 1.25; margin: 0 0 14px; color: #111; font-weight: 700; }
+    /* 章节标题（一、校准曲线 等）较正文再大一号 */
+    h2 { font-size: 28px; margin: 32px 0 14px; border-bottom: 1px solid rgba(0,0,0,0.12); padding-bottom: 8px; color: #111; font-weight: 700; }
+    h3 { font-size: 22px; margin: 22px 0 10px; font-weight: 600; color: #111; }
+    h4 { font-size: 22px; margin: 22px 0 10px; font-weight: 600; color: #1a1a1a; }
+    .muted { color: rgba(0,0,0,0.55); font-size: inherit; margin-bottom: 20px; }
+    .report-meta { font-size: 13px; line-height: 1.35; margin: 3px 0 5px; word-break: break-all; }
+    .report-meta code { font-size: 0.96em; padding: 1px 5px; }
+    .card { background: #f7f7f8; border: 1px solid rgba(0,0,0,0.08);
+            border-radius: 12px; padding: 16px 16px; margin-bottom: 14px;
+            max-width: 100%;
+            box-sizing: border-box; }
+    /* 宽表单独横向滚动，标题与说明不跟着滑走 */
+    .table-scroll {
+      overflow-x: auto;
+      max-width: 100%;
+      margin-top: 10px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .table-scroll > table { margin-top: 0; width: max-content; min-width: 100%; table-layout: auto; }
+    .table-scroll > table th {
+      white-space: normal;
+      line-height: 1.25;
+      min-width: 7.5em;
+    }
+    .table-scroll > table th.peak-ratio-th {
+      white-space: normal;
+      line-height: 1.35;
+      font-size: 0.9em;
+      min-width: 6.5em;
+      max-width: 11em;
+      word-break: break-word;
+      vertical-align: middle;
+    }
+    .table-scroll > table th.wrap-th {
+      white-space: normal;
+      line-height: 1.35;
+      min-width: 6.5em;
+      max-width: 11em;
+      word-break: break-word;
+      vertical-align: middle;
+    }
+    .table-scroll > table td { white-space: nowrap; }
+    .ok { border-left: 4px solid #2e7d32; }
+    .fail { border-left: 4px solid #c62828; }
+    .warn { border-left: 4px solid #f9a825; }
+    /* M10 未给出数值标准、需自行判断的展示小节（如 Batch3 稳定性） */
+    .card-m10-discretionary { border-left: 4px solid #a8adb5; }
+    /* 与「本次分析结果：」同行：略上移以与加粗标签及中文基线对齐；略扁胶囊 */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 10px;
+      min-height: 1.4em;
+      box-sizing: border-box;
+      border-radius: 999px;
+      font-size: 0.94em;
+      font-weight: 600;
+      line-height: 1.2;
+      vertical-align: middle;
+      position: relative;
+      top: -0.12em;
+    }
+    .badge-ok { background: #e8f5e9; color: #1b5e20; }
+    .badge-fail { background: #ffebee; color: #b71c1c; }
+    .badge-warn { background: #fff8e1; color: #e65100; }
+    .llm-evaluation { white-space: pre-wrap; word-break: break-word; line-height: 1.65; color: #222; }
+    /* LLM 综合评价：Markdown 渲染后的版式（与章节 h2/h3 区分层级） */
+    .llm-evaluation-md {
+      white-space: normal;
+      word-break: break-word;
+      line-height: 1.65;
+      color: #222;
+    }
+    .llm-evaluation-md h1 {
+      font-size: 26px;
+      font-weight: 700;
+      margin: 0.35em 0 0.5em;
+      line-height: 1.3;
+      color: #111;
+      border-bottom: 1px solid rgba(0,0,0,0.1);
+      padding-bottom: 6px;
+    }
+    .llm-evaluation-md h2 {
+      font-size: 22px;
+      font-weight: 600;
+      margin: 1.1em 0 0.45em;
+      line-height: 1.35;
+      color: #111;
+    }
+    .llm-evaluation-md h3 {
+      font-size: 19px;
+      font-weight: 600;
+      margin: 0.95em 0 0.4em;
+      line-height: 1.35;
+      color: #1a1a1a;
+    }
+    .llm-evaluation-md p { margin: 0.55em 0; line-height: 1.65; }
+    .llm-evaluation-md ul, .llm-evaluation-md ol {
+      margin: 0.45em 0 0.55em;
+      padding-left: 1.35em;
+    }
+    .llm-evaluation-md li { margin: 0.3em 0; line-height: 1.6; }
+    .llm-evaluation-md hr {
+      border: none;
+      border-top: 1px solid rgba(0,0,0,0.14);
+      margin: 1.15em 0;
+    }
+    .llm-evaluation-md strong { font-weight: 600; color: #111; }
+    /* MathJax 行内公式与中文基线对齐 */
+    .llm-evaluation-md mjx-container[jax="CHTML"] {
+      display: inline-block;
+      margin: 0 0.06em;
+      vertical-align: -0.15em;
+    }
+    .llm-eval-card { margin-top: 8px; }
+    /* 校准曲线图：PNG 在 60% 图幅上再×0.9；页面显示同比缩小；左对齐 */
+    .linear-calib-fig-para { text-align: left; }
+    .linear-calib-fig {
+      max-width: min(486px, 49.5%);
+      width: min(486px, 49.5%);
+      height: auto;
+      display: block;
+      margin-left: 0;
+      margin-right: auto;
+      border-radius: 8px;
+      border: 1px solid rgba(0,0,0,0.12);
+    }
+    /* 与 .wrap 正文同字号、同行距（不再单独放大） */
+    .linear-equation-note {
+      font-size: inherit;
+      line-height: inherit;
+      color: inherit;
+      margin: 14px 0 10px;
+    }
+    .linear-equation-note code {
+      font-size: inherit;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+    /* 各权重全点拟合：首行为方案列名，第二行为合格点数，第三行为 R² */
+    table.linear-weight-r2-mini {
+      width: auto;
+      max-width: 100%;
+      margin-top: 6px;
+      margin-bottom: 2px;
+      border-collapse: collapse;
+      font-size: 0.95em;
+      table-layout: auto;
+    }
+    table.linear-weight-r2-mini th,
+    table.linear-weight-r2-mini td {
+      border: 1px solid rgba(0,0,0,0.12);
+      padding: 6px 11px;
+      text-align: center;
+      vertical-align: middle;
+      border-bottom: 1px solid rgba(0,0,0,0.12);
+    }
+    table.linear-weight-r2-mini th.linear-weight-r2-corner {
+      font-weight: 600;
+      background: rgba(0,0,0,0.06);
+      white-space: nowrap;
+    }
+    table.linear-weight-r2-mini tr:first-child th:not(.linear-weight-r2-corner) {
+      font-weight: 600;
+      background: rgba(0,0,0,0.04);
+    }
+    table.linear-weight-r2-mini tr.linear-weight-r2-row-npass th.linear-weight-r2-corner,
+    table.linear-weight-r2-mini tr.linear-weight-r2-row-npass td {
+      background: rgba(0,0,0,0.02);
+    }
+    table.linear-weight-r2-mini sup {
+      font-size: 0.72em;
+      line-height: 0;
+    }
+    .linear-weight-r2-caption { margin-top: 12px; margin-bottom: 0; line-height: 1.55; }
+    p.linear-weight-r2-winner {
+      margin-top: 10px;
+      margin-bottom: 0;
+      line-height: 1.55;
+      font-size: 0.96em;
+    }
+    /* 表格字号与 .wrap 正文一致（inherit） */
+    table { width: 100%; border-collapse: collapse; font-size: inherit; margin-top: 10px;
+            table-layout: auto; }
+    /*
+      仅「一、方法学验证的基本信息」内两列概述表（项目 / 内容）：首列与第二列约 1:2。
+      勿对二、之后各批数据宽表套用 table-layout:fixed + 首列 33%，否则「类型」等首列会像被钉死、挤压其余列。
+    */
+    .methodology-overview-card table {
+      table-layout: fixed;
+    }
+    .methodology-overview-card th:first-child,
+    .methodology-overview-card td:first-child {
+      width: 33.333%;
+      box-sizing: border-box;
+    }
+    .methodology-overview-card th,
+    .methodology-overview-card td {
+      min-width: 0;
+    }
+    table.table-selectivity { font-size: inherit; }
+    th, td { border-bottom: 1px solid rgba(0,0,0,0.08); padding: 8px 10px; text-align: center;
+             word-break: break-word; overflow-wrap: anywhere; vertical-align: middle; }
+    /* 宽表（选择性/双空白基质样品/残留等）内谱图略缩小，避免整体撑破卡片；卡片本身可横向滚动 */
+    table td .selectivity-fig, table th .selectivity-fig {
+      max-width: 160px; max-height: 110px; width: auto; height: auto;
+    }
+    th { background: #ececee; color: #111; }
+    .num { text-align: center; font-variant-numeric: tabular-nums; }
+    .pass { color: #1b5e20; }
+    .nopass { color: #b71c1c; }
+    pre.fail-detail { white-space: pre-wrap; font-size: inherit; color: #333; margin: 8px 0 0; }
+    code { background: #eee; color: #111; padding: 2px 6px; border-radius: 6px; font-size: inherit; }
+    .selectivity-fig { max-width: 200px; max-height: 140px; width: auto; height: auto; object-fit: contain;
+                       border-radius: 6px; border: 1px solid rgba(0,0,0,0.12); display: block; margin: 4px auto 0; }
+    .fig-strip {
+      display: flex; flex-direction: row; flex-wrap: nowrap; overflow-x: auto; gap: 12px;
+      padding: 10px 8px 14px; margin: 8px 0 16px; -webkit-overflow-scrolling: touch;
+      border: 1px solid rgba(0,0,0,0.1); border-radius: 10px;
+      background: #f0f0f2;
+    }
+    .fig-strip-item { flex: 0 0 auto; text-align: center; max-width: 220px; }
+    .fig-strip-item img {
+      max-height: 150px; max-width: 200px; width: auto; height: auto; object-fit: contain;
+      border-radius: 6px; border: 1px solid rgba(0,0,0,0.12); display: block; margin: 0 auto;
+    }
+    .fig-strip-item .cap { font-size: inherit; color: rgba(0,0,0,0.55); margin-top: 6px; line-height: 1.35; max-width: 200px; }
+    .strip-title { font-size: inherit; font-weight: 700; margin: 14px 0 4px; color: #111; }
+    h3.card-block-title { font-size: 26px; line-height: 1.35; margin: 0 0 16px; font-weight: 600; color: #111; }
+    /* 同一张卡片内：特异性、残留、稀释可靠性等块标题与上一段表格/图带之间留出竖向间距 */
+    .card > h3.card-block-title ~ h3.card-block-title {
+      margin-top: 28px;
+    }
+    /* Batch3 短期室温/冻融等：小标题与上一段表格或新鲜基准小节再拉开一档（覆盖仅兄弟 h3 的 28px） */
+    .card > h3.card-block-title ~ h3.card-block-title.batch3-stability-subsection-title {
+      margin-top: 36px;
+    }
+    .card > h3.batch3-stability-subsection-title:first-child {
+      margin-top: 0;
+    }
+    /* 批次内准确度与精密度：与上一段表格拉开，小标题与下方数据表之间略增行距 */
+    .methodology-inbatch-qc { margin-top: 22px; }
+    /* 批次内 QC 独占一张卡片时（如 Batch1）不再重复顶距；同卡内接在别的小节后面时仍保留 22px */
+    .card > .methodology-inbatch-qc:first-child { margin-top: 0; }
+    .methodology-inbatch-qc > h3.card-block-title { margin-top: 0; }
+    .methodology-inbatch-qc .strip-title.strip-before-data-table { margin-bottom: 14px; }
+    .methodology-inbatch-qc .strip-before-data-table + .table-scroll { margin-top: 2px; }
+    .methodology-inbatch-qc .strip-before-data-table + table { margin-top: 4px; }
+  </style>
+  {% if llm_evaluation_html %}
+  {# MathJax：渲染 LLM 输出的 $...$ / $$...$$；需可访问 cdn.jsdelivr.net #}
+  <script>
+  window.MathJax = {
+    tex: {
+      inlineMath: [["$", "$"], ["\\(", "\\)"]],
+      displayMath: [["$$", "$$"], ["\\[", "\\]"]],
+      processEscapes: true,
+    },
+    options: {
+      skipHtmlTags: ["script", "noscript", "style", "textarea", "pre", "code"],
+    },
+  };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+  {% endif %}
+</head>
+<body>
+{% from '_methodology_report_macros.html.j2' import methodology_pass_class, methodology_card_class, methodology_indicator_badge, report_section_h2, analyte_is_ratio_header, analyte_is_ratio_mean_header, list_sep, stmt_sep, fig_alt_inbatch, fig_alt_inbatch_precision, fig_alt_interbatch, fig_alt_interbatch_precision, fig_alt_sample, fig_alt_matrix_effect, fig_alt_fresh_baseline, batch3_display_only_stability, methodology_inbatch_qc, methodology_interbatch_qc with context %}
+  <div class="wrap">
+    {% if html_lang == 'en' %}
+    {% set analyte_display_zh = analyte_display_zh | default('Analyte') %}
+    {% set is_display_zh = is_display_zh | default('IS') %}
+    {% else %}
+    {% set analyte_display_zh = analyte_display_zh | default('待测物') %}
+    {% set is_display_zh = is_display_zh | default('内标') %}
+    {% endif %}
+    {% if html_lang == 'en' %}
+    {% set m_s00 = "Method Validation Overview" %}
+    {% set m_s01 = "Batch1–3: " ~ labels.calibration_curve %}
+    {% set m_s02 = "Batch1–3: Double-Blank Matrix Samples (Routine Batch Injections)" %}
+    {% set m_s03 = "Batch1–3: Zero-Concentration Samples (Routine Batch Injections)" %}
+    {% set m_s08 = "Batch1–3: " ~ labels.inter_batch_accuracy_precision %}
+    {% set m_s09 = "Overall Methodology Assessment (LLM Interpretation)" %}
+    {% else %}
+    {% set m_s00 = "方法学验证的基本信息" %}
+    {% set m_s01 = "Batch1–3：各批校准曲线" %}
+    {% set m_s02 = "Batch1–3：各批双空白基质样品（分析批常规进样）" %}
+    {% set m_s03 = "Batch1–3：各批零浓度样品（分析批常规进样）" %}
+    {% set m_s08 = "Batch1–3：批间准确度与精密度" %}
+    {% set m_s09 = "方法学综合评价（大语言模型解读）" %}
+    {% endif %}
+    <h1>{{ title }}</h1>
+    <div class="muted report-meta">{{ labels.generated_at }}{% if html_lang == 'en' %}: {% else %}：{% endif %}{{ generated_at }}{{ labels.linear_skip_footer }}</div>
+
+
+    {{ report_section_h2('一', '1', m_s00) }}
+    <div class="card ok methodology-overview-card">
+      <p class="strip-title" style="margin-top:4px;">{{ labels.overview_guidance }}</p>
+      <table>
+        <thead>
+          <tr><th>{{ labels.table_item }}</th><th>{{ labels.table_value }}</th></tr>
+        </thead>
+        <tbody>
+          {% for r in overview.rows_11 | default([]) %}
+          <tr><td style="text-align:left;">{{ r.k }}</td><td style="text-align:left;">{{ r.v }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <p class="strip-title" style="margin-top:14px;">{{ labels.overview_samples }}</p>
+      <table>
+        <thead>
+          <tr><th>{{ labels.table_item }}</th><th>{{ labels.table_value }}</th></tr>
+        </thead>
+        <tbody>
+          {% for r in overview.rows_21 | default([]) %}
+          <tr><td style="text-align:left;">{{ r.k }}</td><td style="text-align:left;">{{ r.v }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <p class="strip-title" style="margin-top:14px;">{{ labels.overview_assay_content }}</p>
+      <table>
+        <thead>
+          <tr><th>{{ labels.table_item }}</th><th>{{ labels.table_value }}</th></tr>
+        </thead>
+        <tbody>
+          {% for r in overview.rows_22 | default([]) %}
+          <tr><td style="text-align:left;">{{ r.k }}</td><td style="text-align:left;">{{ r.v }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <p class="strip-title" style="margin-top:14px;">{{ labels.overview_method }}</p>
+      <table>
+        <thead>
+          <tr><th>{{ labels.table_item }}</th><th>{{ labels.table_value }}</th></tr>
+        </thead>
+        <tbody>
+          {% for r in overview.rows_23 | default([]) %}
+          <tr><td style="text-align:left;">{{ r.k }}</td><td style="text-align:left;">{{ r.v }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+{% include '_methodology_report_analyte_body.html.j2' %}
+
+    {% if llm_evaluation_html %}
+    {% if html_lang == 'en' %}<h2 style="margin-top:36px;">9. {{ m_s09 }}</h2>{% else %}<h2 style="margin-top:36px;">九、{{ m_s09 }}</h2>{% endif %}
+    <div class="card ok llm-eval-card">
+      <p class="muted" style="margin-bottom:14px;line-height:1.55;">{{ labels.llm_section_note }}</p>
+      <div class="llm-evaluation llm-evaluation-md">{{ llm_evaluation_html | safe }}</div>
+    </div>
+    {% elif llm_evaluation_error_zh %}
+    {% if html_lang == 'en' %}<h2 style="margin-top:36px;">9. {{ m_s09 }}</h2>{% else %}<h2 style="margin-top:36px;">九、{{ m_s09 }}</h2>{% endif %}
+    <div class="card warn llm-eval-card">
+      <p style="margin:0;line-height:1.6;">{{ labels.llm_section_fail }}<strong>{{ llm_evaluation_error_zh | e }}</strong></p>
+      <p class="muted" style="margin-top:12px;line-height:1.55;">{{ labels.llm_setup_hint }}</p>
+    </div>
+    {% endif %}
+  </div>
+  {% if llm_evaluation_html %}
+  <script>
+  (function () {
+    var el = document.querySelector(".llm-evaluation-md");
+    if (!el) return;
+    var tries = 0;
+    var t = setInterval(function () {
+      tries++;
+      if (window.MathJax && MathJax.typesetPromise) {
+        clearInterval(t);
+        MathJax.typesetPromise([el]).catch(function () {});
+      } else if (tries > 200) {
+        clearInterval(t);
+      }
+    }, 50);
+  })();
+  </script>
+  {% endif %}
+</body>
+</html>

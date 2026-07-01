@@ -1,0 +1,701 @@
+<!doctype html>
+<html lang="{{ html_lang | default('zh-CN') }}">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  {% if report_number is defined %}
+  <meta name="ms-agent-pdf-header-report-number" content="{{ report_number }}" />
+  {% endif %}
+  {% if pdf_header_analyte_name is defined %}
+  <meta name="ms-agent-pdf-header-analyte-name" content="{{ pdf_header_analyte_name }}" />
+  {% endif %}
+  {% if pdf_header_confidential is defined %}
+  <meta name="ms-agent-pdf-header-confidential" content="{{ pdf_header_confidential }}" />
+  {% endif %}
+  {% if pdf_header_lang is defined %}
+  <meta name="ms-agent-pdf-header-lang" content="{{ pdf_header_lang }}" />
+  {% endif %}
+  <title>{{ title }}</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial,
+           "Source Han Sans SC", "Source Han Sans CN", "Noto Sans CJK SC", "Noto Sans",
+           "PingFang SC", "Microsoft YaHei", sans-serif; color: #222; margin: 0; background: #fff;
+           font-size: 14px; line-height: 1.65; }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 24px 18px 46px; }
+    h1 { font-size: 34px; margin: 0 0 8px; color: #111; text-align: center; }
+    h2 { font-size: 24px; margin: 24px 0 10px; color: #111; }
+    h3 { font-size: 20px; margin: 18px 0 8px; color: #111; }
+    h4 { font-size: 17px; margin: 12px 0 6px; color: #111; }
+    p { margin: 8px 0; text-indent: 2em; }
+    .muted { color: #666; font-size: 14px; text-indent: 0; text-align: center; }
+
+    table.threeline {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      margin-bottom: 12px;
+      font-size: 14px;
+      border-top: 1.6px solid #333;
+      border-bottom: 1.6px solid #333;
+    }
+    table.threeline th, table.threeline td { border: none; padding: 7px 8px; text-align: center; vertical-align: middle; }
+    table.threeline thead th { background: transparent; border-bottom: 1px solid #666; font-weight: 600; }
+    table.threeline td.qc-type-cell {
+      white-space: nowrap;
+      word-break: keep-all;
+    }
+    table.threeline.table-matrix-effect td.qc-type-cell { font-size: 13px; }
+    table.threeline.kv td:first-child { width: 35%; font-weight: 600; text-align: left; }
+    table.threeline.kv td:last-child { text-align: left; }
+
+    table.fullgrid {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      margin-bottom: 12px;
+      font-size: 14px;
+      border: 1px solid #333;
+    }
+    table.fullgrid th, table.fullgrid td { border: 1px solid #333; padding: 7px 8px; text-align: center; vertical-align: middle; }
+    table.fullgrid thead th { background: transparent; font-weight: 600; }
+    table.fullgrid.kv td:first-child { width: 35%; font-weight: 600; text-align: left; }
+    table.fullgrid.kv td:last-child { text-align: left; }
+
+    .report-meta-table { margin: 0 auto; max-width: 720px; }
+    .cover-analyzing-unit {
+      max-width: 720px;
+      margin: 0 auto;
+      text-indent: 0;
+      text-align: left;
+      line-height: inherit;
+    }
+    .cover-page {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 680px;
+      padding: 40px 0 56px;
+      margin-bottom: 32px;
+      box-sizing: border-box;
+    }
+    .cover-title-block,
+    .cover-meta-block,
+    .cover-unit-block {
+      flex: 0 0 auto;
+      width: 100%;
+    }
+    .cover-title-block { padding-top: 28px; }
+    .cover-meta-block { margin-top: 12px; }
+    .cover-unit-block { margin-top: 12px; padding-bottom: 8px; }
+    .lab-statement-page { margin: 0 0 32px; font-size: 14px; }
+    .lab-statement-text { text-indent: 2em; margin: 12px 0; line-height: 1.75; font-size: 14px; }
+    .personnel-section-title { margin-top: 28px; }
+    .personnel-signature-table { margin-top: 10px; }
+    .personnel-signature-table thead th { font-weight: 600; }
+    .personnel-signature-table tbody td {
+      height: 30px;
+      min-height: 30px;
+      padding-top: 5px;
+      padding-bottom: 5px;
+    }
+    .personnel-signature-table td.signature-cell {
+      min-height: 34px;
+    }
+    .report-approval-section { margin-top: 24px; }
+    .report-approval-table { margin-top: 10px; }
+    .report-approval-table tbody td {
+      height: 30px;
+      min-height: 30px;
+      padding-top: 5px;
+      padding-bottom: 5px;
+    }
+    .report-approval-table td.signature-cell {
+      min-height: 34px;
+    }
+    .abbreviation-page { margin: 0 0 32px; font-size: 14px; }
+    .abbreviation-table { margin-top: 10px; font-size: 14px; }
+    .abbreviation-table th,
+    .abbreviation-table td { text-align: center; vertical-align: middle; }
+    .abbreviation-table td:nth-child(2),
+    .abbreviation-table td:nth-child(3) { text-align: left; }
+    .toc-page { margin: 0 0 32px; font-size: 14px; }
+    .toc-page > h2:first-child,
+    .lab-statement-page > h2:first-child,
+    .abbreviation-page > h2:first-child,
+    .report-body > h2:first-child {
+      margin-top: 0;
+    }
+    .toc-list { margin-top: 10px; font-size: 16px; }
+    .toc-item {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin: 6px 0;
+      line-height: 1.6;
+      text-indent: 0;
+      font-size: 16px;
+    }
+    .toc-item.toc-level-2 { margin-top: 14px; font-weight: 700; }
+    .toc-item.toc-level-3 { padding-left: 1.25em; }
+    .toc-item.toc-level-4 { padding-left: 2.5em; color: #333; }
+    .toc-title { flex: 0 1 auto; }
+    .toc-dots {
+      flex: 1 1 auto;
+      border-bottom: 1px dotted #888;
+      transform: translateY(-0.2em);
+      min-width: 24px;
+    }
+    .toc-page-num {
+      flex: 0 0 auto;
+      min-width: 1.5em;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .toc-marker {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+      font-size: 1px;
+      line-height: 1px;
+      color: transparent;
+    }
+    .table-title { text-align: center; color: #000; font-weight: 700; font-size: inherit; line-height: inherit; margin: 10px 0 6px; text-indent: 0; }
+    .table-block { margin: 0; }
+    @media print {
+      @page :first {
+        size: A4;
+        margin: {{ pdf_print_margin_top_first }} {{ pdf_print_margin_right }} {{ pdf_print_margin_bottom }} {{ pdf_print_margin_left }};
+      }
+      @page {
+        size: A4;
+        margin: {{ pdf_print_margin_top }} {{ pdf_print_margin_right }} {{ pdf_print_margin_bottom }} {{ pdf_print_margin_left }};
+      }
+
+      .wrap {
+        padding: 0;
+        max-width: none;
+      }
+
+      .cover-page,
+      .lab-statement-page,
+      .abbreviation-page,
+      .toc-page {
+        break-after: page;
+        page-break-after: always;
+      }
+
+      .cover-page {
+        min-height: 224mm;
+        padding: 16mm 0 12mm;
+        margin-bottom: 0;
+      }
+      .cover-title-block { padding-top: 10mm; }
+      .cover-meta-block { margin-top: 0; }
+      .cover-unit-block {
+        margin-top: 0;
+        padding-bottom: 6mm;
+      }
+
+      .toc-page,
+      .lab-statement-page,
+      .abbreviation-page {
+        margin-top: 0;
+      }
+      .toc-page > h2:first-child,
+      .lab-statement-page > h2:first-child,
+      .abbreviation-page > h2:first-child,
+      .report-body > h2:first-child {
+        margin-top: 0;
+        padding-top: 0;
+      }
+      .toc-list {
+        margin-top: 6px;
+      }
+
+      .table-block { break-inside: avoid-page; page-break-inside: avoid; }
+      p.table-title {
+        break-after: avoid-page;
+        page-break-after: avoid;
+      }
+      .table-block .table-title + table {
+        break-before: avoid-page;
+        page-break-before: avoid;
+      }
+
+      table.threeline {
+        break-inside: auto;
+        page-break-inside: auto;
+      }
+      table.threeline thead {
+        display: table-header-group;
+      }
+      table.threeline thead tr,
+      table.threeline tbody tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      table.fullgrid {
+        break-inside: auto;
+        page-break-inside: auto;
+      }
+      table.fullgrid thead tr,
+      table.fullgrid tbody tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      table.fullgrid tbody tr:first-child td,
+      table.threeline tbody tr:first-child td,
+      table.threeline thead tr th {
+        padding-top: 9px;
+      }
+    }
+
+    .fig-grid { display: grid; gap: 12px; margin: 10px 0 14px; justify-items: center; }
+    .fig-grid-center-single { grid-template-columns: 1fr; }
+    .fig-grid-two-horizontal {
+      grid-template-columns: repeat(2, minmax(220px, 360px));
+      justify-content: center;
+      justify-items: center;
+      align-items: start;
+    }
+    .fig-grid-paired-3col { grid-template-columns: repeat(3, minmax(200px, 1fr)); align-items: start; }
+    .fig-grid-fig1 { align-items: start; }
+    .fig-grid-fig1 .fig-item { width: 100%; max-width: none; min-height: 1px; }
+    .fig-grid-fig1 .fig-item img { max-width: 100%; height: auto; display: block; margin: 0 auto 4px; }
+    .fig-pair-col { width: 100%; max-width: 340px; }
+    .fig-item { width: 100%; max-width: 360px; }
+    .fig-item img { max-width: 100%; height: auto; display: block; margin: 0 auto 6px; }
+    .fig-cap { font-size: 13px; color: #555; text-align: center; text-indent: 0; }
+    .fig-cap-split {
+      font-size: 12px;
+      line-height: 1.25;
+      min-height: 2.5em;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 1px;
+      margin: 0 2px 8px;
+      word-break: break-word;
+    }
+    .fig-cap-line { display: block; }
+    .fig-main-caption { text-align: center; color: #000; font-weight: 700; font-size: inherit; line-height: inherit; margin-top: 4px; text-indent: 0; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="cover-page">
+      <div class="cover-title-block">
+        <h1>{{ title }}</h1>
+      </div>
+
+      <div class="cover-meta-block">
+        <table class="fullgrid kv report-meta-table">
+          <tbody>
+            {% for r in report_meta_rows %}
+            <tr>
+              <td>{{ r.k }}</td>
+              <td>{{ r.v }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="cover-unit-block">
+        <p class="cover-analyzing-unit">{{ labels.cover_analyzing_unit }}{% if html_lang == 'en' %}: {% else %}：{% endif %}{{ experimental_unit }}</p>
+        <p class="cover-analyzing-unit">{{ labels.cover_unit_address }}{% if html_lang == 'en' %}: {% else %}：{% endif %}{{ unit_address }}</p>
+        <p class="cover-analyzing-unit">{{ labels.cover_contact_information }}{% if html_lang == 'en' %}: {% else %}：{% endif %}{{ contact_information }}</p>
+      </div>
+    </div>
+
+    <div class="lab-statement-page">
+      <h2>{{ labels.lab_statement_title }}</h2>
+      {% for para in lab_statement_paragraphs %}
+      <p class="lab-statement-text">{{ para }}</p>
+      {% endfor %}
+
+      {% if personnel_signature_row_count > 0 %}
+      <h2 class="personnel-section-title">{{ labels.personnel_section_title }}</h2>
+      <table class="fullgrid personnel-signature-table">
+        <thead>
+          <tr>
+            <th>{{ labels.personnel_signature_name }}</th>
+            <th>{{ labels.personnel_signature_role }}</th>
+            <th>{{ labels.personnel_signature_signature }}</th>
+            <th>{{ labels.personnel_signature_date }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for _ in range(personnel_signature_row_count) %}
+          <tr>
+            <td></td>
+            <td></td>
+            <td class="signature-cell"></td>
+            <td></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+
+      <div class="report-approval-section">
+        <h2>{{ labels.report_approval_title }}</h2>
+        <table class="fullgrid report-approval-table">
+          <thead>
+            <tr>
+              <th>{{ labels.report_approver_name }}</th>
+              <th>{{ labels.report_approval_signature }}</th>
+              <th>{{ labels.report_approval_date }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>{{ report_approver_name }}</td>
+              <td class="signature-cell"></td>
+              <td></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="abbreviation-page">
+      <h2>{{ labels.abbreviation_table_title }}</h2>
+      <table class="fullgrid abbreviation-table">
+        <thead>
+          <tr>
+            <th>{{ labels.abbreviation_abbr }}</th>
+            <th>{{ labels.abbreviation_full }}</th>
+            <th>{{ labels.abbreviation_meaning }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in abbreviation_rows %}
+          <tr>
+            <td>{{ r.abbr }}</td>
+            <td>{{ r.full }}</td>
+            <td>{{ r.meaning }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if include_toc_page %}
+    <div class="toc-page">
+      <h2>{{ labels.toc_title }}</h2>
+      <div class="toc-list">
+        {% for e in toc_entries %}
+        <div class="toc-item toc-level-{{ e.level }}">
+          <span class="toc-title">{{ e.title }}</span>
+          <span class="toc-dots" aria-hidden="true"></span>
+          <span class="toc-page-num">{{ e.page }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="report-body">
+    <h2><span class="toc-marker">{{ toc_marker('sec1-overview') }}</span>{{ labels.compact_section1_title }}</h2>
+    <h3><span class="toc-marker">{{ toc_marker('sec1-1') }}</span>{{ labels.compact_section1_1 }}</h3>
+    <table class="fullgrid kv">
+      <tbody>
+        {% for r in compact.overview.rows_11 %}
+        <tr>
+          <td>{{ r.k }}</td>
+          <td>{{ r.v }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <h3><span class="toc-marker">{{ toc_marker('sec1-2') }}</span>{{ labels.compact_section1_2 }}</h3>
+    <h4><span class="toc-marker">{{ toc_marker('sec1-2-1') }}</span>{{ labels.compact_section1_2_1 }}</h4>
+    <table class="fullgrid kv">
+      <tbody>
+        {% for r in compact.overview.rows_21 %}
+        <tr>
+          <td>{{ r.k }}</td>
+          <td>{{ r.v }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <h4><span class="toc-marker">{{ toc_marker('sec1-2-2') }}</span>{{ labels.compact_section1_2_2 }}</h4>
+    <table class="fullgrid kv">
+      <tbody>
+        {% for r in compact.overview.rows_22 %}
+        <tr>
+          <td>{{ r.k }}</td>
+          <td>{{ r.v }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <h4><span class="toc-marker">{{ toc_marker('sec1-2-3') }}</span>{{ labels.compact_section1_2_3 }}</h4>
+    <table class="fullgrid kv">
+      <tbody>
+        {% for r in compact.overview.rows_23 %}
+        <tr>
+          <td>{{ r.k }}</td>
+          <td>{{ r.v }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <h2><span class="toc-marker">{{ toc_marker('sec2-results') }}</span>{{ labels.compact_section2_title }}</h2>
+
+    <h3><span class="toc-marker">{{ toc_marker('sec2-1') }}</span>{% if html_lang == 'en' %}1. {% else %}1. {% endif %}{{ labels.selectivity_and_specificity }}</h3>
+    <p>{{ compact.s11.result_text }}</p>
+    {% if compact.s11.figure_columns %}
+    <div class="fig-grid fig-grid-paired-3col fig-grid-fig1">
+      {% for col in compact.s11.figure_columns %}
+      <div class="fig-item">
+        {% if col.ac_src %}
+        <img src="{{ col.ac_src }}" alt="{{ col.sample }} {{ compact.overview.analyte_name }}{{ labels.analyte_chrom }}" />
+        {% endif %}
+      </div>
+      {% endfor %}
+      {% for col in compact.s11.figure_columns %}
+      <div class="fig-cap fig-cap-split">
+        <span class="fig-cap-line">{{ col.sample }}</span>
+        <span class="fig-cap-line">{{ compact.overview.analyte_name }}{{ labels.analyte_chrom }}</span>
+      </div>
+      {% endfor %}
+      {% for col in compact.s11.figure_columns %}
+      <div class="fig-item">
+        {% if col.is_src %}
+        <img src="{{ col.is_src }}" alt="{{ col.sample }} {{ compact.overview.is_name }}{{ labels.analyte_chrom }}" />
+        {% endif %}
+      </div>
+      {% endfor %}
+      {% for col in compact.s11.figure_columns %}
+      <div class="fig-cap fig-cap-split">
+        <span class="fig-cap-line">{{ col.sample }}</span>
+        <span class="fig-cap-line">{{ compact.overview.is_name }}{{ labels.analyte_chrom }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    <p class="fig-main-caption">{{ compact.s11.fig_caption }}</p>
+    {% endif %}
+
+    <h3><span class="toc-marker">{{ toc_marker('sec2-2') }}</span>{% if html_lang == 'en' %}2. {% else %}2. {% endif %}{{ labels.linear_and_lloq }}</h3>
+    <p>{{ compact.s12.result_text | replace('R2', 'R<sup>2</sup>') | safe }}</p>
+    <div class="table-block">
+      <p class="table-title">{% if html_lang == 'en' %}Table 1 {{ labels.compact_table1_title.format(analyte=compact.overview.analyte_name) }}{% else %}表1 {{ labels.compact_table1_title.format(analyte=compact.overview.analyte_name) }}{% endif %}</p>
+      <table class="threeline">
+        <thead>
+          <tr>
+            <th>{{ labels.calibration_equation }}</th>
+            <th>R<sup>2</sup></th>
+            <th>{{ labels.linear_range_col | default(labels.linear_range ~ ' (' ~ (concentration_unit | default('μg/mL')) ~ ')') }}</th>
+            <th>{{ labels.lloq_ug_ml }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in compact.s12.table_rows %}
+          <tr>
+            <td>{{ r.equation }}</td>
+            <td>{{ r.r2 }}</td>
+            <td>{{ r.linear_range }}</td>
+            <td>{{ r.lloq }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if compact.s12.figure %}
+    <div class="fig-grid fig-grid-center-single">
+      <div class="fig-item">
+        <img src="{{ compact.s12.figure.src }}" alt="{{ labels.calibration_curve }}" />
+      </div>
+    </div>
+    <p class="fig-main-caption">{{ compact.s12.figure.caption }}</p>
+    {% endif %}
+
+    <h3><span class="toc-marker">{{ toc_marker('sec2-3') }}</span>{% if html_lang == 'en' %}3. {% else %}3. {% endif %}{{ labels.carryover }}</h3>
+    <p>{{ compact.s13.result_text }}</p>
+    {% if compact.s13.figure and compact.s13.figure["items"] %}
+    <div class="fig-grid fig-grid-two-horizontal">
+      {% for it in compact.s13.figure["items"] %}
+      <div class="fig-item">
+        <img src="{{ it.src }}" alt="{{ it.label }}" />
+        <div class="fig-cap">{{ it.label }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    <p class="fig-main-caption">{{ compact.s13.figure.caption }}</p>
+    {% endif %}
+
+    {% if not compact.hide_after_sec3 %}
+    <h3><span class="toc-marker">{{ toc_marker('sec2-4') }}</span>{% if html_lang == 'en' %}4. {% else %}4. {% endif %}{{ labels.dilution_integrity }}</h3>
+    <p>{{ compact.s14.result_text }}</p>
+    <div class="table-block">
+      <p class="table-title">{% if html_lang == 'en' %}Table 2 {{ labels.compact_table2_title.format(analyte=compact.overview.analyte_name) }}{% else %}表2 {{ labels.compact_table2_title.format(analyte=compact.overview.analyte_name) }}{% endif %}</p>
+      <table class="threeline">
+        <thead>
+          <tr>
+            <th>{{ labels.qc_type }}</th>
+            <th>{{ labels.nominal_conc }}</th>
+            <th>{{ labels.measured_conc }}</th>
+            <th>{{ labels.mean_accuracy_pct }}</th>
+            <th>{{ labels.precision_pct }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in compact.s14.table_rows %}
+          <tr>
+            <td class="qc-type-cell">{{ r.type }}</td>
+            <td>{{ r.nominal }}</td>
+            <td>{{ r.back_range }}</td>
+            <td>{{ r.accuracy_mean }}</td>
+            <td>{{ r.precision_cv }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+
+    {% if not compact.hide_sec5_6 %}
+    <h3><span class="toc-marker">{{ toc_marker('sec2-5') }}</span>{% if html_lang == 'en' %}5. {% else %}5. {% endif %}{{ labels.matrix_effect }}</h3>
+    <p>{{ compact.s15.result_text }}</p>
+    <div class="table-block">
+      <p class="table-title">{% if html_lang == 'en' %}Table 3 {{ labels.compact_table3_title.format(analyte=compact.overview.analyte_name) }}{% else %}表3 {{ labels.compact_table3_title.format(analyte=compact.overview.analyte_name) }}{% endif %}</p>
+      <table class="threeline table-matrix-effect">
+        <thead>
+          <tr>
+            <th>{{ labels.qc_type }}</th>
+            <th>{{ labels.nominal_conc }}</th>
+            <th>{{ labels.measured_conc }}</th>
+            <th>{{ labels.accuracy_range_pct }}</th>
+            <th>{{ labels.precision_pct }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in compact.s15.table_rows %}
+          <tr>
+            <td class="qc-type-cell">{{ r.qc_type }}</td>
+            <td>{{ r.real_nominal }}</td>
+            <td>{{ r.back_range }}</td>
+            <td>{{ r.accuracy_range }}</td>
+            <td>{{ r.precision_cv }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <h3><span class="toc-marker">{{ toc_marker('sec2-6') }}</span>{% if html_lang == 'en' %}6. {% else %}6. {% endif %}{{ labels.accuracy_and_precision }}</h3>
+    <h4><span class="toc-marker">{{ toc_marker('sec2-6-1') }}</span>{% if html_lang == 'en' %}6.1 {% else %}6.1 {% endif %}{{ labels.intra_day_accuracy_precision }}</h4>
+    <p>{{ compact.s161.result_text }}</p>
+    <div class="table-block">
+      <p class="table-title">{% if html_lang == 'en' %}Table 4 {{ labels.compact_table4_title.format(analyte=compact.overview.analyte_name) }}{% else %}表4 {{ labels.compact_table4_title.format(analyte=compact.overview.analyte_name) }}{% endif %}</p>
+      <table class="threeline">
+        <thead>
+          <tr>
+            <th>{{ labels.qc_type }}</th>
+            <th>{{ labels.nominal_conc }}</th>
+            <th>{{ labels.measured_conc }}</th>
+            <th>{{ labels.accuracy_range_pct }}</th>
+            <th>{{ labels.precision_pct }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in compact.s161.table_rows %}
+          <tr>
+            <td>{{ r.qc }}</td>
+            <td>{{ r.nominal }}</td>
+            <td>{{ r.back_range }}</td>
+            <td>{{ r.accuracy_range }}</td>
+            <td>{{ r.precision_cv }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if not compact.hide_interbatch %}
+    <h4><span class="toc-marker">{{ toc_marker('sec2-6-2') }}</span>{% if html_lang == 'en' %}6.2 {% else %}6.2 {% endif %}{{ labels.inter_day_accuracy_precision }}</h4>
+    <p>{{ compact.s162.result_text }}</p>
+    <div class="table-block">
+      <p class="table-title">{% if html_lang == 'en' %}Table 5 {{ labels.compact_table5_title.format(analyte=compact.overview.analyte_name) }}{% else %}表5 {{ labels.compact_table5_title.format(analyte=compact.overview.analyte_name) }}{% endif %}</p>
+      <table class="threeline">
+        <thead>
+          <tr>
+            <th>{{ labels.qc_type }}</th>
+            <th>{{ labels.nominal_conc }}</th>
+            <th>{{ labels.measured_conc }}</th>
+            <th>{{ labels.accuracy_range_pct }}</th>
+            <th>{{ labels.precision_pct }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in compact.s162.table_rows %}
+          <tr>
+            <td>{{ r.qc }}</td>
+            <td>{{ r.nominal }}</td>
+            <td>{{ r.back_range }}</td>
+            <td>{{ r.accuracy_range }}</td>
+            <td>{{ r.precision_cv }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+    {% endif %}
+
+    {% if not compact.hide_sec7 %}
+    <h3><span class="toc-marker">{{ toc_marker('sec2-7') }}</span>{% if html_lang == 'en' %}7. {% else %}7. {% endif %}{{ labels.stability }}</h3>
+    {% set _analyte = compact.overview.analyte_name %}
+    {% set stability_sections = [
+      {"sec": compact.s171, "marker": "sec2-7-1", "heading": "7.1 " ~ labels.short_term_room_stability, "caption": ("Table 6 " ~ labels.compact_stability_table_title.format(analyte=_analyte, metric=labels.short_term_room_stability)) if html_lang == 'en' else ("表6 " ~ labels.compact_stability_table_title.format(analyte=_analyte, metric=labels.short_term_room_stability))},
+      {"sec": compact.s172, "marker": "sec2-7-2", "heading": "7.2 " ~ labels.freeze_thaw_stability, "caption": ("Table 7 " ~ labels.compact_stability_table_title.format(analyte=_analyte, metric=labels.freeze_thaw_stability)) if html_lang == 'en' else ("表7 " ~ labels.compact_stability_table_title.format(analyte=_analyte, metric=labels.freeze_thaw_stability))},
+      {"sec": compact.s173, "marker": "sec2-7-3", "heading": "7.3 " ~ labels.long_term_storage_stability, "caption": ("Table 8 " ~ labels.compact_stability_table_title.format(analyte=_analyte, metric=labels.long_term_storage_stability)) if html_lang == 'en' else ("表8 " ~ labels.compact_stability_table_title.format(analyte=_analyte, metric=labels.long_term_storage_stability))}
+    ] %}
+    {% for item in stability_sections %}
+    {% set s = item.sec %}
+    <h4><span class="toc-marker">{{ toc_marker(item.marker) }}</span>{{ item.heading }}</h4>
+    <p>{{ s.result_text }}</p>
+    <div class="table-block">
+      <p class="table-title">{{ item.caption }}</p>
+      <table class="threeline">
+        <thead>
+          <tr>
+            <th>{{ labels.qc_type }}</th>
+            <th>{{ labels.nominal_conc }}</th>
+            <th>{{ labels.measured_conc }}</th>
+            <th>{{ labels.accuracy_range_pct }}</th>
+            <th>{{ labels.precision_pct }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in s.table_rows %}
+          <tr>
+            <td>{{ r.qc }}</td>
+            <td>{{ r.nominal }}</td>
+            <td>{{ r.back_range }}</td>
+            <td>{{ r.accuracy_range }}</td>
+            <td>{{ r.precision_cv }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endfor %}
+    {% endif %}
+    </div>
+  </div>
+</body>
+</html>

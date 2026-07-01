@@ -1,0 +1,4 @@
+{# 待测物/内标峰面积比列：两行表头，避免长化合物名撑宽表格 #}
+{% macro analyte_is_peak_area_ratio_header(analyte, is, labels) -%}
+{{ analyte }}{{ labels.peak_area_ratio_col }}<br/>/ {{ is }}{{ labels.peak_area_ratio_col }}
+{%- endmacro %}

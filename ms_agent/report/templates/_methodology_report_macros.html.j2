@@ -1,0 +1,339 @@
+{# 通过/未通过徽章统一紧跟在「本次分析结果：」等标签之后、说明文字之前 #}
+{# 使用真值判断：numpy.bool_ 等与 Python True 非同一对象时，sameas true 会误判为「未评估」 #}
+{% macro methodology_pass_class(flag) -%}
+{%- if flag is not defined or flag is none -%}muted{%- elif flag -%}pass{%- else -%}nopass{%- endif -%}
+{%- endmacro %}
+{# 小节独立卡片：左侧条 — 通过绿 / 未通过红 / 未评估黄 #}
+{% macro methodology_card_class(flag) -%}
+{%- if flag is not defined or flag is none -%}warn{%- elif flag -%}ok{%- else -%}fail{%- endif -%}
+{%- endmacro %}
+{% macro methodology_indicator_badge(flag, ok_label, fail_label, not_eval_label) -%}
+  {% if flag is not defined or flag is none %}
+  <span class="badge badge-warn" style="margin:0 8px 0 6px;">{{ not_eval_label }}</span>
+  {% elif flag %}
+  <span class="badge badge-ok" style="margin:0 8px 0 6px;">{{ ok_label }}</span>
+  {% else %}
+  <span class="badge badge-fail" style="margin:0 8px 0 6px;">{{ fail_label }}</span>
+  {% endif %}
+{%- endmacro %}
+{% macro report_section_h2(zh_num, en_num, title) -%}
+{% if html_lang == 'en' %}<h2>{{ en_num }}. {{ title }}</h2>{% else %}<h2>{{ zh_num }}、{{ title }}</h2>{% endif %}
+{%- endmacro %}
+{% macro analyte_metric_header(analyte, suffix) -%}{{ analyte }}<br/>{{ suffix | trim }}{%- endmacro %}
+{% macro analyte_is_ratio_header(analyte, is, lbl) -%}{{ analyte }} {{ lbl.peak_area | trim }}<br/>/ {{ is }} {{ lbl.peak_area | trim }}{%- endmacro %}
+{% macro analyte_is_ratio_mean_header(analyte, is, lbl) -%}{{ analyte }}/{{ is }}<br/>{% if html_lang == 'en' %}peak area ratio mean{% else %}峰面积比均值{% endif %}{%- endmacro %}
+{% macro list_sep() -%}{% if html_lang == 'en' %}, {% else %}、{% endif %}{%- endmacro %}
+{% macro stmt_sep() -%}{% if html_lang == 'en' %}; {% else %}；{% endif %}{%- endmacro %}
+{% macro fig_alt_inbatch(qc, inj, analyte, lang) -%}
+{% if lang == 'en' %}Within-run {{ qc }} inj. {{ inj }} {{ analyte }}{% else %}批次内 {{ qc }} 第{{ inj }} 针 {{ analyte }}{% endif %}
+{%- endmacro %}
+{% macro fig_alt_inbatch_precision(qc, analyte, lang) -%}
+{% if lang == 'en' %}Within-run precision {{ qc }} {{ analyte }}{% else %}批内精密度 {{ qc }} {{ analyte }}{% endif %}
+{%- endmacro %}
+{% macro fig_alt_interbatch(qc, batch, inj, analyte, lang) -%}
+{% if lang == 'en' %}Between-run {{ qc }} {{ batch }} inj. {{ inj }} {{ analyte }}{% else %}批间 {{ qc }} {{ batch }} 第{{ inj }} 针 {{ analyte }}{% endif %}
+{%- endmacro %}
+{% macro fig_alt_interbatch_precision(qc, analyte, lang) -%}
+{% if lang == 'en' %}Between-run precision {{ qc }} {{ analyte }}{% else %}批间精密度 {{ qc }} {{ analyte }}{% endif %}
+{%- endmacro %}
+{% macro fig_alt_sample(sample, inj, analyte, lang) -%}
+{% if lang == 'en' %}{{ sample }} inj. {{ inj }} {{ analyte }}{% else %}{{ sample }} {{ analyte }} 第{{ inj }} 针{% endif %}
+{%- endmacro %}
+{% macro fig_alt_matrix_effect(analyte, lang) -%}
+{% if lang == 'en' %}Matrix effect {{ analyte }}{% else %}基质效应 {{ analyte }}{% endif %}
+{%- endmacro %}
+{% macro fig_alt_fresh_baseline(qc, analyte, lang) -%}
+{% if lang == 'en' %}Freshly spiked QC ({{ qc }}) {{ analyte }}{% else %}新鲜基准 {{ qc }} {{ analyte }}{% endif %}
+{%- endmacro %}
+{% macro batch3_display_only_stability(sec, title, analyte_display_zh, is_display_zh, labels, html_lang) -%}
+{% if sec %}
+      <h3 class="card-block-title batch3-stability-subsection-title">{{ title }}</h3>
+      {% if sec.requirement_zh %}
+      <p style="margin-top:10px;line-height:1.65;color:rgba(0,0,0,0.82);"><strong>{{ labels.m10_acceptance_criteria }}</strong> {{ sec.requirement_zh }}</p>
+      {% endif %}
+      {% if sec.intro_zh %}
+      <p style="margin-top:10px;line-height:1.65;color:rgba(0,0,0,0.82);"><strong>{{ labels.section_content }}</strong>{{ sec.intro_zh }}</p>
+      {% endif %}
+      {% if sec.empty_notice_zh %}
+      <p class="muted" style="margin-top:10px;line-height:1.55;">{{ sec.empty_notice_zh }}</p>
+      {% endif %}
+      {% for blk in sec.room_blocks %}
+      {% if blk.empty_zh %}
+      <p class="muted" style="margin-top:8px;line-height:1.55;">{{ blk.heading_zh }}{% if html_lang == 'en' %}: {% else %}：{% endif %}{{ blk.empty_zh }}</p>
+      {% endif %}
+      {% endfor %}
+      {% if sec.merged_sample_table and sec.merged_sample_table|length > 0 %}
+      <p class="strip-title strip-before-data-table" style="margin-top:12px;">{{ labels.per_injection_results }}</p>
+      <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>{{ labels.qc_type }}</th>
+            <th class="num">{{ labels.injection_order }}</th>
+            <th class="num">{{ labels.nominal_conc }}</th>
+            <th class="num peak-ratio-th">{{ analyte_is_ratio_header(analyte_display_zh, is_display_zh, labels) }}</th>
+            <th class="num">{{ labels.measured_conc }}</th>
+            <th class="num">{{ labels.accuracy_pct }}</th>
+            <th class="wrap-th">{{ analyte_metric_header(analyte_display_zh, labels.analyte_chrom) }}</th>
+            <th class="wrap-th">{{ analyte_metric_header(is_display_zh, labels.analyte_chrom) }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in sec.merged_sample_table %}
+          <tr>
+            <td style="max-width:200px;">{{ row.sample_type }}</td>
+            <td class="num">{{ row.injection_order }}</td>
+            <td class="num">{{ row.nominal_str }}</td>
+            <td class="num">{{ row.response_str }}</td>
+            <td class="num">{{ row.back_str }}</td>
+            <td class="num">{{ row.accuracy_str }}</td>
+            <td style="vertical-align:top;">
+              {% if row.figure_AC_rel %}
+              <img src="{{ row.figure_AC_rel }}" alt="{{ title }} {{ row.qc_level }} {{ analyte_display_zh }}" class="selectivity-fig" />
+              {% else %}<span class="muted">—</span>{% endif %}
+            </td>
+            <td style="vertical-align:top;">
+              {% if row.figure_IS_rel %}
+              <img src="{{ row.figure_IS_rel }}" alt="{{ title }} {{ row.qc_level }} {{ is_display_zh }}" class="selectivity-fig" />
+              {% else %}<span class="muted">—</span>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% endif %}
+      {% if sec.merged_precision_rows and sec.merged_precision_rows|length > 0 %}
+      <p class="strip-title strip-before-data-table" style="margin-top:20px;">{{ labels.precision }}</p>
+      <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>{{ labels.qc_type }}</th>
+            <th class="num peak-ratio-th">{{ analyte_is_ratio_mean_header(analyte_display_zh, is_display_zh, labels) }}</th>
+            <th class="num wrap-th">{{ labels.mean_measured_conc }}</th>
+            <th class="num wrap-th">{{ labels.std_ug_ml }}</th>
+            <th class="num wrap-th">{{ labels.precision_pct }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for pr in sec.merged_precision_rows %}
+          <tr>
+            <td style="max-width:200px;">{{ pr.qc_level }}</td>
+            <td class="num">{{ pr.response_mean_str }}</td>
+            <td class="num">{{ pr.back_mean_str }}</td>
+            <td class="num">{{ pr.back_std_str }}</td>
+            <td class="num">{{ pr.precision_cv_str }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% endif %}
+{% endif %}
+{%- endmacro %}
+{% macro methodology_inbatch_qc(b, analyte_display_zh, is_display_zh, labels, html_lang) -%}
+{% if b.inbatch_qc %}
+      <div class="methodology-inbatch-qc">
+      <h3 class="card-block-title">{{ labels.within_batch_accuracy_precision }}</h3>
+      {% if b.inbatch_qc.requirement_zh %}
+      <p style="margin-top:10px;line-height:1.65;color:rgba(0,0,0,0.82);"><strong>{{ labels.m10_acceptance_criteria }}</strong> {{ b.inbatch_qc.requirement_zh }}</p>
+      {% endif %}
+      {% if b.inbatch_qc.intro_zh %}
+      <p style="margin-top:10px;line-height:1.6;color:rgba(0,0,0,0.78);">{{ b.inbatch_qc.intro_zh }}</p>
+      {% endif %}
+      <p style="margin-top:10px;line-height:1.65;"
+         class="{{ methodology_pass_class(b.inbatch_qc.overall_all_pass) }}">
+        <strong>{{ labels.analysis_result }}</strong>{{ methodology_indicator_badge(b.inbatch_qc.overall_all_pass, labels.inbatch_ok_badge, labels.inbatch_fail_badge, labels.badge_not_evaluated) }}{{ b.inbatch_qc.summary_zh | replace('待测物', analyte_display_zh) | replace('内标', is_display_zh) }}
+      </p>
+      {% if b.inbatch_qc.merged_sample_table and b.inbatch_qc.merged_sample_table|length > 0 %}
+      <p class="strip-title strip-before-data-table" style="margin-top:16px;">{{ labels.per_injection_results }}</p>
+      <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>{{ labels.qc_type }}</th>
+            <th class="num">{{ labels.injection_order }}</th>
+            <th class="num">{{ labels.nominal_conc }}</th>
+            <th class="num peak-ratio-th">{{ analyte_is_ratio_header(analyte_display_zh, is_display_zh, labels) }}</th>
+            <th class="num">{{ labels.measured_conc }}</th>
+            <th class="num">{{ labels.accuracy_pct }}</th>
+            <th>{{ labels.m10_pass_col }}</th>
+            <th class="wrap-th">{{ analyte_metric_header(analyte_display_zh, labels.analyte_chrom) }}</th>
+            <th class="wrap-th">{{ analyte_metric_header(is_display_zh, labels.analyte_chrom) }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in b.inbatch_qc.merged_sample_table %}
+          <tr>
+            <td style="max-width:200px;">{{ row.sample_type }}</td>
+            <td class="num">{{ row.injection_order }}</td>
+            <td class="num">{{ row.nominal_str }}</td>
+            <td class="num">{{ row.response_str }}</td>
+            <td class="num">{{ row.back_str }}</td>
+            <td class="num">{{ row.accuracy_str }}</td>
+            <td class="{% if row.accuracy_pass %}pass{% else %}nopass{% endif %}">{% if row.accuracy_pass %}{{ labels.yes }}{% else %}{{ labels.no }}{% endif %}</td>
+            <td style="vertical-align:top;">
+              {% if row.figure_AC_rel %}
+              <img src="{{ row.figure_AC_rel }}" alt="{{ fig_alt_inbatch(row.qc_level, row.injection_order, analyte_display_zh, html_lang) }}" class="selectivity-fig" />
+              {% else %}<span class="muted">—</span>{% endif %}
+            </td>
+            <td style="vertical-align:top;">
+              {% if row.figure_IS_rel %}
+              <img src="{{ row.figure_IS_rel }}" alt="{{ fig_alt_inbatch(row.qc_level, row.injection_order, is_display_zh, html_lang) }}" class="selectivity-fig" />
+              {% else %}<span class="muted">—</span>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% endif %}
+      {% if b.inbatch_qc.merged_precision_rows|default([])|length > 0 %}
+      <p class="strip-title strip-before-data-table" style="margin-top:12px;">{{ labels.within_batch_precision }}</p>
+      <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>{{ labels.qc_type }}</th>
+            <th class="num peak-ratio-th">{{ analyte_is_ratio_mean_header(analyte_display_zh, is_display_zh, labels) }}</th>
+            <th class="num wrap-th">{{ labels.mean_measured_conc }}</th>
+            <th class="num wrap-th">{{ labels.std_ug_ml }}</th>
+            <th class="num wrap-th">{{ labels.precision_pct }}</th>
+            <th class="wrap-th">{{ labels.m10_pass_col }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for pr in b.inbatch_qc.merged_precision_rows %}
+          <tr>
+            <td style="max-width:200px;">{{ pr.qc_label }}</td>
+            <td class="num">{{ pr.response_mean_str }}</td>
+            <td class="num">{{ pr.back_mean_str }}</td>
+            <td class="num">{{ pr.back_std_str }}</td>
+            <td class="num">{{ pr.precision_cv_str }}</td>
+            <td class="{% if pr.precision_pass %}pass{% else %}nopass{% endif %}">{% if pr.precision_pass %}{{ labels.yes }}{% else %}{{ labels.no }}{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% endif %}
+      </div>
+{% endif %}
+{%- endmacro %}
+{% macro methodology_interbatch_qc(ib, h2_body_zh, analyte_display_zh, is_display_zh, labels, html_lang, zh_num='八', en_num='8') -%}
+{% if ib %}
+    {% if html_lang == 'en' %}<h2 style="margin-top:32px;">{{ en_num }}. {{ h2_body_zh }}</h2>{% else %}<h2 style="margin-top:32px;">{{ zh_num }}、{{ h2_body_zh }}</h2>{% endif %}
+    {% if ib.skipped_due_to_linear_fail %}
+    <div class="card warn">
+      <p style="margin-top:10px;line-height:1.65;" class="nopass">{{ ib.skip_notice_zh }}</p>
+    </div>
+    {% else %}
+    <div class="card {{ methodology_card_class(ib.overall_all_pass) }}">
+      {% if ib.requirement_zh %}
+      <p style="margin-top:6px;line-height:1.65;color:rgba(0,0,0,0.82);"><strong>{{ labels.m10_acceptance_criteria }}</strong> {{ ib.requirement_zh }}</p>
+      {% endif %}
+      {% if ib.intro_zh %}
+      <p style="margin-top:10px;line-height:1.6;color:rgba(0,0,0,0.78);">{{ ib.intro_zh }}</p>
+      {% endif %}
+      <p style="margin-top:10px;line-height:1.65;"
+         class="{{ methodology_pass_class(ib.overall_all_pass) }}">
+        <strong>{{ labels.analysis_result }}</strong>{{ methodology_indicator_badge(ib.overall_all_pass, labels.interbatch_ok_badge, labels.interbatch_fail_badge, labels.badge_not_evaluated) }}{{ ib.summary_zh | replace('待测物', analyte_display_zh) | replace('内标', is_display_zh) }}
+      </p>
+      {% for qc in ib.qc_blocks %}
+      {% if not qc.has_samples and qc.summary_zh %}
+      <p class="muted" style="margin-top:6px;line-height:1.55;">{{ labels.interbatch_prefix }}{{ qc.qc_label }}: {{ qc.summary_zh }}</p>
+      {% endif %}
+      {% endfor %}
+      {% if ib.merged_interbatch_sample_table|default([])|length > 0 %}
+      <p class="strip-title" style="margin-top:12px;">{{ labels.per_injection_results }}</p>
+      <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>{{ labels.qc_type }}</th>
+            <th>{{ labels.analytical_run }}</th>
+            <th class="num">{{ labels.injection_order }}</th>
+            <th class="num">{{ labels.nominal_conc }}</th>
+            <th class="num peak-ratio-th">{{ analyte_is_ratio_header(analyte_display_zh, is_display_zh, labels) }}</th>
+            <th class="num">{{ labels.measured_conc }}</th>
+            <th class="num">{{ labels.accuracy_pct }}</th>
+            <th>{{ labels.m10_pass_col }}</th>
+            <th class="wrap-th">{{ analyte_metric_header(analyte_display_zh, labels.analyte_chrom) }}</th>
+            <th class="wrap-th">{{ analyte_metric_header(is_display_zh, labels.analyte_chrom) }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in ib.merged_interbatch_sample_table %}
+          <tr>
+            <td style="max-width:200px;">{{ row.qc_label }}{% if row.sample_type %} {{ row.sample_type }}{% endif %}</td>
+            <td>{{ row.batch_sheet }}</td>
+            <td class="num">{{ row.injection_order }}</td>
+            <td class="num">{{ row.nominal_str }}</td>
+            <td class="num">{{ row.response_str }}</td>
+            <td class="num">{{ row.back_str }}</td>
+            <td class="num">{{ row.accuracy_str }}</td>
+            <td class="{% if row.accuracy_pass %}pass{% else %}nopass{% endif %}">{% if row.accuracy_pass %}{{ labels.yes }}{% else %}{{ labels.no }}{% endif %}</td>
+            <td style="vertical-align:top;">
+              {% if row.figure_AC_rel %}
+              <img src="{{ row.figure_AC_rel }}" alt="{{ fig_alt_interbatch(row.qc_label, row.batch_sheet, row.injection_order, analyte_display_zh, html_lang) }}" class="selectivity-fig" />
+              {% else %}<span class="muted">—</span>{% endif %}
+            </td>
+            <td style="vertical-align:top;">
+              {% if row.figure_IS_rel %}
+              <img src="{{ row.figure_IS_rel }}" alt="{{ fig_alt_interbatch(row.qc_label, row.batch_sheet, row.injection_order, is_display_zh, html_lang) }}" class="selectivity-fig" />
+              {% else %}<span class="muted">—</span>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% endif %}
+      {% if ib.merged_interbatch_precision_rows|default([])|length > 0 %}
+      <p class="strip-title strip-before-data-table" style="margin-top:12px;">{{ labels.inter_batch_precision }}</p>
+      <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>{{ labels.qc_type }}</th>
+            <th class="num peak-ratio-th">{{ analyte_is_ratio_mean_header(analyte_display_zh, is_display_zh, labels) }}</th>
+            <th class="num wrap-th">{{ labels.mean_measured_conc }}</th>
+            <th class="num wrap-th">{{ labels.std_ug_ml }}</th>
+            <th class="num wrap-th">{{ labels.precision_pct }}</th>
+            <th class="num wrap-th">{{ labels.precision_requirement }}</th>
+            <th class="wrap-th">{{ labels.m10_pass_col }}</th>
+            <th class="wrap-th">{{ analyte_metric_header(analyte_display_zh, labels.analyte_chrom) }}</th>
+            <th class="wrap-th">{{ analyte_metric_header(is_display_zh, labels.analyte_chrom) }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for pr in ib.merged_interbatch_precision_rows %}
+          <tr>
+            <td style="max-width:200px;">{{ pr.qc_label }}</td>
+            <td class="num">{{ pr.response_mean_str }}</td>
+            <td class="num">{{ pr.back_mean_str }}</td>
+            <td class="num">{{ pr.back_std_str }}</td>
+            <td class="num">{{ pr.precision_cv_str }}</td>
+            <td class="num">{{ pr.precision_pass_criterion_zh }}</td>
+            <td class="{% if pr.precision_pass %}pass{% else %}nopass{% endif %}">{% if pr.precision_pass %}{{ labels.yes }}{% else %}{{ labels.no }}{% endif %}</td>
+            <td style="vertical-align:top;">
+              {% if pr.figure_AC_rel %}
+              <img src="{{ pr.figure_AC_rel }}" alt="{{ fig_alt_interbatch_precision(pr.qc_label, analyte_display_zh, html_lang) }}" class="selectivity-fig" />
+              {% else %}<span class="muted">—</span>{% endif %}
+            </td>
+            <td style="vertical-align:top;">
+              {% if pr.figure_IS_rel %}
+              <img src="{{ pr.figure_IS_rel }}" alt="{{ fig_alt_interbatch_precision(pr.qc_label, is_display_zh, html_lang) }}" class="selectivity-fig" />
+              {% else %}<span class="muted">—</span>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+{% endif %}
+{%- endmacro %}

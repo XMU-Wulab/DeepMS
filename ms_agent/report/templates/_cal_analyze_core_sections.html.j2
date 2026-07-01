@@ -1,0 +1,143 @@
+{% from '_quant_report_macros.html.j2' import analyte_is_peak_area_ratio_header %}
+    {% set b = section.pk_calib %}
+    {% set analyte_display_zh = section.analyte_display_zh %}
+    {% set is_display_zh = section.is_display_zh %}
+    {% set concentration_unit = section.concentration_unit %}
+    {% set labels = section.labels %}
+
+    <h2>{{ labels.section_calibration }}</h2>
+    <div class="card {% if b.linear_ok %}ok{% elif b.skipped %}warn{% else %}fail{% endif %}">
+      {% if b.linear_requirement_zh %}
+      <p style="margin-top:4px;"><strong>{{ labels.m10_acceptance_criteria }}</strong> {{ b.linear_requirement_zh }}</p>
+      {% endif %}
+      <p style="margin-top:12px;" class="{% if b.skipped %}muted{% elif b.linear_ok %}pass{% else %}nopass{% endif %}">
+        <strong>{{ labels.analysis_result }}</strong>
+        {% if b.skipped %}
+        <span class="badge badge-warn">{{ labels.badge_not_evaluated }}</span>
+        {% elif b.linear_ok %}
+        <span class="badge badge-ok">{{ labels.linear_ok_badge }}</span>
+        {% else %}
+        <span class="badge badge-fail">{{ labels.linear_fail_badge }}</span>
+        {% endif %}
+        {{ b.status_one_liner }}
+      </p>
+      {% if b.error_message %}
+      <p class="muted">{{ b.error_message }}</p>
+      {% endif %}
+      {% if b.batch_fixed_weight_note_zh %}
+      <p class="muted">{{ b.batch_fixed_weight_note_zh }}</p>
+      {% endif %}
+      {% if b.linear_ok or (not b.skipped and b.linear_reference_display) %}
+      {% if b.linear_plot_in_report | default(true) %}
+      {% if b.figure_rel %}
+      <p class="linear-calib-fig-para" style="margin-top:14px;">
+        <img src="{{ b.figure_rel }}" alt="{{ labels.calibration_curve }}" class="linear-calib-fig" />
+      </p>
+      {% endif %}
+      <p class="linear-equation-note">
+        <strong>{{ labels.regression_equation }}</strong>：<code>{{ b.equation }}</code>
+        {{ labels.response_is_ratio.format(analyte=analyte_display_zh, is=is_display_zh) }}
+        {% if b.excluded_display and b.excluded_display|length > 0 %}
+        <br/>
+        {{ labels.excluded_cal_points }}{% for it in b.excluded_display %}<code>{{ it.nominal_str }}</code>{% if it.bias_before_str %}{{ labels.excluded_bias_before }}{{ it.bias_before_str }}{{ labels.excluded_bias_after }}{% endif %}{% if not loop.last %}{% if html_lang == 'en' %}, {% else %}、{% endif %}{% endif %}{% endfor %}
+        <br/>
+        {{ b.weighting_zh }}；R² = {{ b.r_squared }}；{{ b.range_zh }}；{{ labels.mean_accuracy }} = {{ b.mean_accuracy }}%
+        {% elif b.excluded and b.excluded|length > 0 %}
+        <br/>
+        {{ labels.excluded_cal_points }}{% for x in b.excluded %}<code>{{ x }} {{ concentration_unit | default('ng/mL') }}</code>{% if not loop.last %}{% if html_lang == 'en' %}, {% else %}、{% endif %}{% endif %}{% endfor %}
+        <br/>
+        {{ b.weighting_zh }}；R² = {{ b.r_squared }}；{{ b.range_zh }}；{{ labels.mean_accuracy }} = {{ b.mean_accuracy }}%
+        {% else %}
+        <br/>{{ b.weighting_zh }}；R² = {{ b.r_squared }}；{{ b.range_zh }}；{{ labels.mean_accuracy }} = {{ b.mean_accuracy }}%
+        {% endif %}
+      </p>
+      {% if b.calibration_table and b.calibration_table|length > 0 %}
+      <p class="strip-title">{{ labels.per_injection_results }}</p>
+      <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>{{ labels.type }}</th>
+            <th>{{ labels.injection_order }}</th>
+            <th class="num">{{ labels.nominal_conc }}</th>
+            <th class="num peak-ratio-th">{{ analyte_is_peak_area_ratio_header(analyte_display_zh, is_display_zh, labels) }}</th>
+            <th class="num">{{ labels.measured_conc }}</th>
+            <th class="num">{{ labels.bias_pct }}</th>
+            <th>{{ labels.m10_pass_col }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in b.calibration_table %}
+          <tr>
+            <td>{{ row.type_zh | default(labels.calibration_standard) }}</td>
+            <td>{{ row.injection_order }}</td>
+            <td class="num">{{ row.nominal_str }}</td>
+            <td class="num">{{ row.response_str }}</td>
+            <td class="num">{{ row.back_str }}</td>
+            <td class="num">{{ row.bias_str }}</td>
+            <td class="{% if row.excluded_from_fit %}muted{% elif row.pass_m10_criterion %}pass{% else %}nopass{% endif %}">
+              {% if row.excluded_from_fit %}{{ labels.data_excluded }}
+              {% elif row.pass_m10_criterion %}{{ labels.yes }}
+              {% else %}{{ labels.no }}{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% endif %}
+      {% else %}
+      <p class="muted" style="margin-top:14px;line-height:1.55;">
+        {{ labels.linear_plot_scope_note }}
+      </p>
+      {% endif %}
+      {% else %}
+      <p class="muted" style="margin-top:14px;line-height:1.55;">
+        {{ labels.linear_no_display }}
+      </p>
+      {% endif %}
+    </div>
+
+    {% if b.linear_ok %}
+    <h2>{% if html_lang == 'en' %}Unknown samples{% else %}未知样品回算{% endif %}</h2>
+    <div class="card {% if section.unknown_has_points %}ok{% else %}warn{% endif %}">
+      {% if section.unknown_table_rows and section.unknown_table_rows|length > 0 %}
+      <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>{{ labels.type }}</th>
+            <th>{{ labels.injection_order }}</th>
+            <th class="num peak-ratio-th">{{ analyte_is_peak_area_ratio_header(analyte_display_zh, is_display_zh, labels) }}</th>
+            <th class="num">{{ labels.measured_conc }}</th>
+            <th>{{ analyte_display_zh }}{{ labels.analyte_chrom }}</th>
+            <th>{{ is_display_zh }}{{ labels.analyte_chrom }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in section.unknown_table_rows %}
+          <tr>
+            <td style="text-align:left;">{{ row.type_zh }}</td>
+            <td>{{ row.injection_order }}</td>
+            <td class="num">{{ row.response_str }}</td>
+            <td class="num">{{ row.conc_str }}</td>
+            <td>
+              {% if row.figure_AC_rel %}
+              <img src="{{ row.figure_AC_rel }}" alt="AC" class="selectivity-fig" />
+              {% else %}<span class="muted">—</span>{% endif %}
+            </td>
+            <td>
+              {% if row.figure_IS_rel %}
+              <img src="{{ row.figure_IS_rel }}" alt="IS" class="selectivity-fig" />
+              {% else %}<span class="muted">—</span>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% else %}
+      <p class="muted">{% if html_lang == 'en' %}No unknown samples back-calculated (M10 not met or none in scheme).{% else %}无未知样品回算结果（M10 未通过或进样方案中无未知样品）。{% endif %}</p>
+      {% endif %}
+    </div>
+    {% endif %}

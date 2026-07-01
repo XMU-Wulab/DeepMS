@@ -1,0 +1,98 @@
+﻿Parameter,Value,Description
+QTOF_Polarity,Positive,定性方法极性；Positive 使用 IDA_POS.dam 模板，Negative 使用 IDA_NEG.dam 模板
+Pressure lower_bound,0,压力下限；按软件显示单位填写
+Pressure upper_bound,65,压力上限；按软件显示单位填写
+Total_Flow,0.3000,总流速 mL/min
+Pump_B_Conc,1.0,B 相初始比例 %
+Acquisition_Duration,23.0,采集总时长 min；建议与 Stop_Time 一致
+Time_1_Min,0.01,洗脱程序第 1 步时间 min；增加/减少梯度点时按 Time_N_Min 和 Time_N_B 成对增删
+Time_1_B,1,洗脱程序第 1 步 B 相比例 %
+Time_2_Min,2.0,洗脱程序第 2 步时间 min
+Time_2_B,1,洗脱程序第 2 步 B 相比例 %
+Time_3_Min,15.0,洗脱程序第 3 步时间 min
+Time_3_B,99,洗脱程序第 3 步 B 相比例 %
+Time_4_Min,18.0,洗脱程序第 4 步时间 min
+Time_4_B,99,洗脱程序第 4 步 B 相比例 %
+Time_5_Min,18.1,洗脱程序第 5 步时间 min
+Time_5_B,1,洗脱程序第 5 步 B 相比例 %
+Stop_Time,23.0,结束时间 min；脚本会把 Stop 行放到最后一个 Time_N 后面
+Use_Autosampler,Yes,是否启用自动进样器 Yes/No
+Rinsing_Volume,500,进样器清洗体积 uL
+Needle_Stroke,50,进样针行程 mm；POS 模板原始为 50，NEG 模板原始为 51
+Rinsing Speed,35,清洗速度 uL/sec
+Sampling_Speed,5.0,吸样速度 uL/sec
+Purge_Time,10.0,Purge 时间 min
+Rinse_Dip_Time,0,针浸泡时间 sec
+Rinse_Mode,Before and after aspiration,清洗模式；可选 No rinsing / Before aspiration / After aspiration / Before and after aspiration
+Cooler_Enabled,Yes,样品盘制冷是否启用 Yes/No
+Cooler_Temperature,10,样品盘制冷温度 deg C
+Control_Vial_Needle_Stroke,52,控制瓶针行程 mm
+Rack_Changer_Stack_A_Needle_Stroke,45,进样盘 A 针行程 mm
+Rack_Changer_Stack_B_Needle_Stroke,45,进样盘 B 针行程 mm
+Rack_Changer_Stack_C_Needle_Stroke,45,进样盘 C 针行程 mm
+Rack_Changer_Stack_D_Needle_Stroke,45,进样盘 D 针行程 mm
+Temperature_Control,Yes,柱温箱是否启用 Yes/No
+Oven_Temperature,40,柱温箱温度 deg C
+Max_Oven_Temperature,85,最高限制柱温 deg C
+Pump_A_Model,LC-30AD,Pump_A_Model
+Pump_B_Model,LC-30AD,Pump_B_Model
+Pump_B_Curve,0,Pump_B_Curve
+Autosampler_Model,SIL-30AC,Autosampler_Model
+Rinse_Method,Rinse Port Only,Rinse_Method
+Rinse_Time,2,Rinse_Time
+Measuring_Line_Purge_Volume,100,Measuring_Line_Purge_Volume
+Discharge_Speed,1.0,Discharge_Speed
+Air_Gap,Off,候选参数：Air Gap On/Off；当前脚本识别但暂不写入
+Rinse_Port_Liquid_Selection,R1,Rinse_Port_Liquid_Selection
+Rinsing_Type,External,Rinsing_Type
+Purge_Time_Rinse_Port_R0,10.0,Purge_Time_Rinse_Port_R0
+Purge_Time_Measuring_Line_R0,10.0,Purge_Time_Measuring_Line_R0
+Rinsing_Start_Time_Mode,After Acquisition,Rinsing_Start_Time_Mode
+Rinsing_Sequence_1,none,Rinsing_Sequence_1
+Rinsing_Sequence_2,none,Rinsing_Sequence_2
+Rinsing_Sequence_3,none,Rinsing_Sequence_3
+Rinsing_Sequence_4,none,Rinsing_Sequence_4
+Rinsing_Volume_R0_R1_R2,300,Rinsing_Volume_R0_R1_R2
+Injection_Port_Rinsing_With_R0,On,Injection_Port_Rinsing_With_R0
+Injection_Port_Rinsing_With_R1,On,Injection_Port_Rinsing_With_R1
+Injection_Port_Rinsing_With_R2,On,Injection_Port_Rinsing_With_R2
+Sample_Loop_Equilibration,Off,Sample_Loop_Equilibration
+Oven_Model,CTO-20A,Oven_Model
+System_Controller_Model,CBM-20A Lite,System_Controller_Model
+System_Event_1,Off,System_Event_1
+System_Event_2,Off,System_Event_2
+Pretreatment_Mode,Standard,Pretreatment_Mode
+IDA_Experiment_Count,11,IDA_Experiment_Count
+IDA_Candidate_Ions,,IDA_Candidate_Ions
+IDA_Dynamic_Background_Subtract,,IDA_Dynamic_Background_Subtract
+IDA_Exclude_Isotopes,,IDA_Exclude_Isotopes
+IDA_CE_For_MS2,,IDA_CE_For_MS2
+QTOF_Source_ISVF,,候选参数：IonSpray Voltage Floating / ISVF；当前脚本识别但暂不写入
+QTOF_Source_TEM,,QTOF_Source_TEM
+QTOF_Source_CUR,,候选参数：Curtain Gas CUR；当前脚本识别但暂不写入
+QTOF_Source_GS1,,候选参数：Gas 1 / GS1；当前脚本识别但暂不写入
+QTOF_Source_GS2,,候选参数：Gas 2 / GS2；当前脚本识别但暂不写入
+QTOF_TOF_MS_Start_Mass,,QTOF_TOF_MS_Start_Mass
+QTOF_TOF_MS_End_Mass,,QTOF_TOF_MS_End_Mass
+QTOF_Product_Ion_Start_Mass,,QTOF_Product_Ion_Start_Mass
+QTOF_Product_Ion_End_Mass,,QTOF_Product_Ion_End_Mass
+QTOF_Declustering_Potential,,候选参数：DP；当前脚本识别但暂不写入
+QTOF_Collision_Energy,,候选参数：CE；当前脚本识别但暂不写入
+QTOF_Collision_Energy_Spread,,候选参数：CES；当前脚本识别但暂不写入
+QTOF_Accumulation_Time,,候选参数：Accumulation Time；当前脚本识别但暂不写入
+QTOF_Information_Dependent_Acquisition,,QTOF_Information_Dependent_Acquisition
+QTOF_Exp_1_Scan_Type,,QTOF_Exp_1_Scan_Type
+QTOF_Exp_1_Start_Mass,,QTOF_Exp_1_Start_Mass
+QTOF_Exp_1_End_Mass,,QTOF_Exp_1_End_Mass
+QTOF_Exp_1_Accumulation_Time,,候选参数：Experiment 1 accumulation time；当前脚本识别但暂不写入
+QTOF_Exp_1_DP,,候选参数：Experiment 1 DP；当前脚本识别但暂不写入
+QTOF_Exp_1_CE,,候选参数：Experiment 1 CE；当前脚本识别但暂不写入
+QTOF_Exp_1_CES,,候选参数：Experiment 1 CES；当前脚本识别但暂不写入
+QTOF_Exp_2_Scan_Type,,QTOF_Exp_2_Scan_Type
+QTOF_Exp_2_Start_Mass,,QTOF_Exp_2_Start_Mass
+QTOF_Exp_2_End_Mass,,QTOF_Exp_2_End_Mass
+QTOF_Exp_2_Accumulation_Time,,候选参数：Experiment 2 accumulation time；当前脚本识别但暂不写入
+QTOF_Exp_2_DP,,候选参数：Experiment 2 DP；当前脚本识别但暂不写入
+QTOF_Exp_2_CE,,候选参数：Experiment 2 CE；当前脚本识别但暂不写入
+QTOF_Exp_2_CES,,候选参数：Experiment 2 CES；当前脚本识别但暂不写入
+QTOF_Exp_N_Template,,QTOF_Exp_N_Template

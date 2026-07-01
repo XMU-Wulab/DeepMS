@@ -1,0 +1,412 @@
+﻿{% from '_quant_report_macros.html.j2' import analyte_is_peak_area_ratio_header %}
+    <h2>{{ labels.section_calibration }}</h2>
+    {% set b = pk_calib %}
+    <div class="card {% if b.linear_ok %}ok{% elif b.skipped %}warn{% else %}fail{% endif %}">
+      {% if b.linear_requirement_zh %}
+      <p style="margin-top:4px;line-height:1.65;color:rgba(0,0,0,0.82);"><strong>{{ labels.m10_acceptance_criteria }}</strong> {{ b.linear_requirement_zh }}</p>
+      {% endif %}
+      <p style="margin-top:12px;line-height:1.65;"
+         class="{% if b.skipped %}muted{% elif b.linear_ok %}pass{% else %}nopass{% endif %}">
+        <strong>{{ labels.analysis_result }}</strong>
+        {% if b.skipped %}
+        <span class="badge badge-warn" style="margin:0 8px 0 6px;">{{ labels.badge_not_evaluated }}</span>
+        {% elif b.linear_ok %}
+        <span class="badge badge-ok" style="margin:0 8px 0 6px;">{{ labels.linear_ok_badge }}</span>
+        {% else %}
+        <span class="badge badge-fail" style="margin:0 8px 0 6px;">{{ labels.linear_fail_badge }}</span>
+        {% endif %}
+        {{ b.status_one_liner }}
+      </p>
+
+      {% if b.error_message %}
+      <p class="muted" style="margin-top:12px;">{{ b.error_message }}</p>
+      {% endif %}
+      {% if b.batch_fixed_weight_note_zh %}
+      <p class="muted" style="margin-top:10px;line-height:1.55;">{{ b.batch_fixed_weight_note_zh }}</p>
+      {% endif %}
+      {% if b.linear_ok or (not b.skipped and b.linear_reference_display) %}
+      {% if b.linear_plot_in_report %}
+      {% if b.figure_rel %}
+      <p class="linear-calib-fig-para" style="margin-top:14px;">
+        <img src="{{ b.figure_rel }}" alt="{{ labels.calibration_curve }}" class="linear-calib-fig" />
+      </p>
+      {% endif %}
+      <p class="linear-equation-note">
+        <strong>{{ labels.regression_equation }}</strong>：<code>{{ b.equation }}</code>{{ labels.response_is_ratio.format(analyte=analyte_display_zh, is=is_display_zh) }}
+        {% if b.excluded_display and b.excluded_display|length > 0 %}
+        <br/>
+        {{ labels.excluded_cal_points }}{% for it in b.excluded_display %}<code>{{ it.nominal_str }}</code>{% if it.bias_before_str %}{{ labels.excluded_bias_before }}{{ it.bias_before_str }}{{ labels.excluded_bias_after }}{% endif %}{% if not loop.last %}{% if html_lang == 'en' %}, {% else %}、{% endif %}{% endif %}{% endfor %}
+        <br/>
+        {{ b.weighting_zh }}；R² = {{ b.r_squared }}；{{ b.range_zh }}；{{ labels.mean_accuracy }} = {{ b.mean_accuracy }}%
+        {% elif b.excluded and b.excluded|length > 0 %}
+        <br/>
+        {{ labels.excluded_cal_points }}{% for x in b.excluded %}<code>{{ x }} {{ concentration_unit | default('μg/mL') }}</code>{% if not loop.last %}{% if html_lang == 'en' %}, {% else %}、{% endif %}{% endif %}{% endfor %}
+        <br/>
+        {{ b.weighting_zh }}；R² = {{ b.r_squared }}；{{ b.range_zh }}；{{ labels.mean_accuracy }} = {{ b.mean_accuracy }}%
+        {% else %}
+        <br/>{{ b.weighting_zh }}；R² = {{ b.r_squared }}；{{ b.range_zh }}；{{ labels.mean_accuracy }} = {{ b.mean_accuracy }}%
+        {% endif %}
+      </p>
+
+      {% if b.calibration_table and b.calibration_table|length > 0 %}
+      <p class="strip-title" style="margin-top:12px;">{{ labels.per_injection_results }}</p>
+      <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>{{ labels.type }}</th>
+            <th>{{ labels.injection_order }}</th>
+            <th class="num">{{ labels.nominal_conc }}</th>
+            <th class="num peak-ratio-th">{{ analyte_is_peak_area_ratio_header(analyte_display_zh, is_display_zh, labels) }}</th>
+            <th class="num">{{ labels.measured_conc }}</th>
+            <th class="num">{{ labels.bias_pct }}</th>
+            <th>{{ labels.m10_pass_col }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in b.calibration_table %}
+          <tr>
+            <td>{{ row.type_zh | default(labels.calibration_standard) }}</td>
+            <td>{{ row.injection_order }}</td>
+            <td class="num">{{ row.nominal_str }}</td>
+            <td class="num">{{ row.response_str }}</td>
+            <td class="num">{{ row.back_str }}</td>
+            <td class="num">{{ row.bias_str }}</td>
+            <td class="{% if row.excluded_from_fit %}muted{% elif row.pass_m10_criterion %}pass{% else %}nopass{% endif %}">{% if row.excluded_from_fit %}{{ labels.data_excluded }}{% elif row.pass_m10_criterion %}{{ labels.yes }}{% else %}{{ labels.no }}{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% endif %}
+      {% else %}
+      <p class="muted" style="margin-top:14px;line-height:1.55;">
+        {{ labels.linear_plot_scope_note }}
+      </p>
+      {% endif %}
+      {% else %}
+      <p class="muted" style="margin-top:14px;line-height:1.55;">
+        {{ labels.linear_no_display }}
+      </p>
+      {% endif %}
+
+    </div>
+
+    {% if include_pre_unknown_qc_sections | default(true) %}
+    <h2>{{ labels.section_double_blank }}</h2>
+    {% set b = pk_double_blank %}
+    <div class="card {{ methodology_card_class(b.all_pass) }}">
+      {% if b.requirement_zh %}
+      <p style="margin-top:10px;line-height:1.65;color:rgba(0,0,0,0.82);"><strong>{{ labels.m10_acceptance_criteria }}</strong> {{ b.requirement_zh }}</p>
+      {% endif %}
+      {% if b.intro_zh %}
+      <p style="margin-top:10px;line-height:1.6;color:rgba(0,0,0,0.78);">{{ b.intro_zh }}</p>
+      {% endif %}
+      <p style="margin-top:10px;line-height:1.55;"
+         class="{{ methodology_pass_class(b.all_pass) }}">
+        <strong>{{ labels.analysis_result }}</strong>{{ methodology_indicator_badge(b.all_pass, labels.dblblank_ok_badge, labels.dblblank_fail_badge) }}{{ b.summary_zh }}
+      </p>
+      {% if b.table and b.table|length > 0 %}
+      <p class="strip-title" style="margin-top:12px;">{{ labels.per_injection_results }}</p>
+      <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>{{ labels.type }}</th>
+            <th class="num">{{ labels.injection_order }}</th>
+            <th class="num">{{ analyte_display_zh }}{{ labels.peak_area }}</th>
+            <th class="num">{{ is_display_zh }}{{ labels.peak_area }}</th>
+            <th class="num">{{ analyte_display_zh }}{{ labels.peak_area_upper }}</th>
+            <th class="num">{{ is_display_zh }}{{ labels.peak_area_upper }}</th>
+            <th>{{ labels.analyte_pass_col }}</th>
+            <th>{{ labels.is_pass_col }}</th>
+            <th>{{ analyte_display_zh }}{{ labels.analyte_chrom }}</th>
+            <th>{{ is_display_zh }}{{ labels.analyte_chrom }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in b.table %}
+          <tr>
+            <td>{{ row.type_zh | default(labels.double_blank_matrix_samples) }}</td>
+            <td class="num">{{ row.injection_order }}</td>
+            <td class="num">{{ row.PeakArea_AC_str }}</td>
+            <td class="num">{{ row.PeakArea_IS_str }}</td>
+            <td class="num">{{ row.AC_limit_str }}</td>
+            <td class="num">{{ row.IS_limit_str }}</td>
+            <td class="{% if row.AC_pass is none %}muted{% elif row.AC_pass %}pass{% else %}nopass{% endif %}">{% if row.AC_pass is none %}—{% elif row.AC_pass %}{{ labels.yes }}{% else %}{{ labels.no }}{% endif %}</td>
+            <td class="{% if row.IS_pass is none %}muted{% elif row.IS_pass %}pass{% else %}nopass{% endif %}">{% if row.IS_pass is none %}—{% elif row.IS_pass %}{{ labels.yes }}{% else %}{{ labels.no }}{% endif %}</td>
+            <td style="vertical-align:top;">
+              {% if row.figure_AC_rel %}
+              <img src="{{ row.figure_AC_rel }}" alt="{{ labels.alt_inj_analyte.format(type=labels.double_blank_matrix_samples, analyte=analyte_display_zh, inj=row.injection_order) }}" class="selectivity-fig" />
+              {% else %}
+              <span class="muted">—</span>
+              {% endif %}
+            </td>
+            <td style="vertical-align:top;">
+              {% if row.figure_IS_rel %}
+              <img src="{{ row.figure_IS_rel }}" alt="{{ labels.alt_inj_is.format(type=labels.double_blank_matrix_samples, is=is_display_zh, inj=row.injection_order) }}" class="selectivity-fig" />
+              {% else %}
+              <span class="muted">—</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% endif %}
+    </div>
+
+    <h2>{{ labels.section_zero_conc }}</h2>
+    {% set b = pk_zero_concentration %}
+    <div class="card {{ methodology_card_class(b.all_pass) }}">
+      {% if b.requirement_zh %}
+      <p style="margin-top:10px;line-height:1.65;color:rgba(0,0,0,0.82);"><strong>{{ labels.m10_acceptance_criteria }}</strong> {{ b.requirement_zh }}</p>
+      {% endif %}
+      {% if b.intro_zh %}
+      <p style="margin-top:10px;line-height:1.6;color:rgba(0,0,0,0.78);">{{ b.intro_zh }}</p>
+      {% endif %}
+      <p style="margin-top:10px;line-height:1.55;"
+         class="{{ methodology_pass_class(b.all_pass) }}">
+        <strong>{{ labels.analysis_result }}</strong>{{ methodology_indicator_badge(b.all_pass, labels.zeroconc_ok_badge, labels.zeroconc_fail_badge) }}{{ b.summary_zh }}
+      </p>
+      {% if b.table and b.table|length > 0 %}
+      <p class="strip-title" style="margin-top:12px;">{{ labels.per_injection_results }}</p>
+      <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>{{ labels.type }}</th>
+            <th class="num">{{ labels.injection_order }}</th>
+            <th class="num">{{ analyte_display_zh }}{{ labels.peak_area }}</th>
+            <th class="num">{{ is_display_zh }}{{ labels.peak_area }}</th>
+            <th class="num">{{ analyte_display_zh }}{{ labels.peak_area_upper }}</th>
+            <th>{{ labels.analyte_pass_col }}</th>
+            <th>{{ analyte_display_zh }}{{ labels.analyte_chrom }}</th>
+            <th>{{ is_display_zh }}{{ labels.analyte_chrom }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in b.table %}
+          <tr>
+            <td>{{ row.type_zh | default(labels.zero_conc_samples) }}</td>
+            <td class="num">{{ row.injection_order }}</td>
+            <td class="num">{{ row.PeakArea_AC_str }}</td>
+            <td class="num">{{ row.PeakArea_IS_str }}</td>
+            <td class="num">{{ row.AC_limit_str }}</td>
+            <td class="{% if row.AC_pass is none %}muted{% elif row.AC_pass %}pass{% else %}nopass{% endif %}">{% if row.AC_pass is none %}—{% elif row.AC_pass %}{{ labels.yes }}{% else %}{{ labels.no }}{% endif %}</td>
+            <td style="vertical-align:top;">
+              {% if row.figure_AC_rel %}
+              <img src="{{ row.figure_AC_rel }}" alt="{{ labels.alt_inj_analyte.format(type=labels.zero_conc_samples, analyte=analyte_display_zh, inj=row.injection_order) }}" class="selectivity-fig" />
+              {% else %}
+              <span class="muted">—</span>
+              {% endif %}
+            </td>
+            <td style="vertical-align:top;">
+              {% if row.figure_IS_rel %}
+              <img src="{{ row.figure_IS_rel }}" alt="{{ labels.alt_inj_is.format(type=labels.zero_conc_samples, is=is_display_zh, inj=row.injection_order) }}" class="selectivity-fig" />
+              {% else %}
+              <span class="muted">—</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% endif %}
+    </div>
+
+    {% if pk_calib.linear_ok %}
+    <h2>{{ labels.section_qc }}</h2>
+    {% set q = pk_qc %}
+    <div class="card {{ methodology_card_class(q.overall_all_pass) }}">
+      <div class="methodology-inbatch-qc">
+      {% if q.requirement_zh %}
+      <p style="margin-top:10px;line-height:1.65;color:rgba(0,0,0,0.82);"><strong>{{ labels.m10_acceptance_criteria }}</strong> {{ q.requirement_zh }}</p>
+      {% endif %}
+      {% if q.intro_zh %}
+      <p style="margin-top:10px;line-height:1.6;color:rgba(0,0,0,0.78);">{{ q.intro_zh }}</p>
+      {% endif %}
+      <p style="margin-top:10px;line-height:1.65;"
+         class="{{ methodology_pass_class(q.overall_all_pass) }}">
+        <strong>{{ labels.analysis_result }}</strong>{{ methodology_indicator_badge(q.overall_all_pass, labels.badge_qc_ok, labels.badge_qc_fail) }}{{ q.summary_zh }}
+      </p>
+      {% if q.merged_sample_table and q.merged_sample_table|length > 0 %}
+      <p class="strip-title strip-before-data-table" style="margin-top:16px;">{{ labels.per_injection_results }}</p>
+      <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>{{ labels.type }}</th>
+            <th class="num">{{ labels.injection_order }}</th>
+            <th class="num">{{ labels.nominal_conc }}</th>
+            <th class="num peak-ratio-th">{{ analyte_is_peak_area_ratio_header(analyte_display_zh, is_display_zh, labels) }}</th>
+            <th class="num">{{ labels.measured_conc }}</th>
+            <th class="num">{{ labels.accuracy_pct }}</th>
+            <th>{{ labels.m10_pass_col }}</th>
+            <th>{{ analyte_display_zh }}{{ labels.analyte_chrom }}</th>
+            <th>{{ is_display_zh }}{{ labels.analyte_chrom }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in q.merged_sample_table %}
+          <tr>
+            <td style="max-width:200px;">{{ row.sample_type }}</td>
+            <td class="num">{{ row.injection_order }}</td>
+            <td class="num">{{ row.nominal_str }}</td>
+            <td class="num">{{ row.response_str }}</td>
+            <td class="num">{{ row.back_str }}</td>
+            <td class="num">{{ row.accuracy_str }}</td>
+            <td class="{% if row.accuracy_pass %}pass{% else %}nopass{% endif %}">{% if row.accuracy_pass %}{{ labels.yes }}{% else %}{{ labels.no }}{% endif %}</td>
+            <td style="vertical-align:top;">
+              {% if row.figure_AC_rel %}
+              <img src="{{ row.figure_AC_rel }}" alt="{{ labels.alt_qc_analyte.format(level=row.qc_level, inj=row.injection_order, analyte=analyte_display_zh) }}" class="selectivity-fig" />
+              {% else %}<span class="muted">—</span>{% endif %}
+            </td>
+            <td style="vertical-align:top;">
+              {% if row.figure_IS_rel %}
+              <img src="{{ row.figure_IS_rel }}" alt="{{ labels.alt_qc_is.format(level=row.qc_level, inj=row.injection_order, is=is_display_zh) }}" class="selectivity-fig" />
+              {% else %}<span class="muted">—</span>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% else %}
+      <p class="muted" style="margin-top:12px;line-height:1.55;">{{ labels.no_qc_per_injection }}</p>
+      {% endif %}
+      </div>
+    </div>
+    {% endif %}
+    {% endif %}
+
+    {% if pk_calib.linear_ok %}
+    {% if isr_html_report|default(false) %}
+    <h2>{{ labels.section_isr }}</h2>
+    {% set ir = isr_reanalysis_m10 %}
+    <div class="card {{ methodology_card_class(ir.overall_pass) }}">
+      <div class="methodology-inbatch-qc">
+      {% if ir.requirement_zh %}
+      <p style="margin-top:10px;line-height:1.65;color:rgba(0,0,0,0.82);"><strong>{{ labels.m10_acceptance_criteria }}</strong> {{ ir.requirement_zh }}</p>
+      {% endif %}
+      <p style="margin-top:10px;line-height:1.65;"
+         class="{{ methodology_pass_class(ir.overall_pass) }}">
+        <strong>{{ labels.analysis_result }}</strong>{{ methodology_indicator_badge(ir.overall_pass, labels.badge_isr_ok, labels.badge_isr_fail) }}{{ ir.summary_zh }}
+      </p>
+      {% if ir.injection_rows and ir.injection_rows|length > 0 %}
+      <p class="strip-title strip-before-data-table" style="margin-top:16px;">{{ labels.per_injection_results }}</p>
+      <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>{{ labels.type }}</th>
+            <th class="num">{{ labels.injection_order }}</th>
+            <th class="num">{{ labels.orig_inj_order }}</th>
+            <th class="num">{{ labels.orig_subject }}</th>
+            <th class="num">{{ labels.orig_time_h }}</th>
+            <th class="num">{{ labels.orig_conc }}</th>
+            <th class="num">{{ labels.retest_ratio.format(analyte=analyte_display_zh, is=is_display_zh) }}</th>
+            <th class="num">{{ labels.retest_conc }}</th>
+            <th class="num">{{ labels.percent_bias }}</th>
+            <th>{{ labels.m10_pass_col }}</th>
+            <th>{{ analyte_display_zh }}{{ labels.analyte_chrom }}</th>
+            <th>{{ is_display_zh }}{{ labels.analyte_chrom }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in ir.injection_rows %}
+          <tr>
+            <td style="max-width:120px;">{{ row.type_zh | default(labels.sample_type_isr) }}</td>
+            <td class="num">{{ row.injection_order }}</td>
+            <td class="num">{{ row.orig_injection_order_str }}</td>
+            <td class="num">{{ row.orig_subject_str }}</td>
+            <td class="num">{{ row.orig_time_h_str }}</td>
+            <td class="num">{{ row.original_str }}</td>
+            <td class="num">{{ row.response_str }}</td>
+            <td class="num">{{ row.back_str }}</td>
+            <td class="num">{{ row.percent_bias_str }}</td>
+            <td class="{% if row.pass_le_20 is none %}muted{% elif row.pass_le_20 %}pass{% else %}nopass{% endif %}">{% if row.pass_le_20 is none %}—{% elif row.pass_le_20 %}{{ labels.yes }}{% else %}{{ labels.no }}{% endif %}</td>
+            <td style="vertical-align:top;">
+              {% if row.figure_AC_rel %}
+              <img src="{{ row.figure_AC_rel }}" alt="{{ labels.alt_inj_analyte.format(type=labels.sample_type_isr, analyte=analyte_display_zh, inj=row.injection_order) }}" class="selectivity-fig" />
+              {% else %}<span class="muted">—</span>{% endif %}
+            </td>
+            <td style="vertical-align:top;">
+              {% if row.figure_IS_rel %}
+              <img src="{{ row.figure_IS_rel }}" alt="{{ labels.alt_inj_is.format(type=labels.sample_type_isr, is=is_display_zh, inj=row.injection_order) }}" class="selectivity-fig" />
+              {% else %}<span class="muted">—</span>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% else %}
+      <p class="muted" style="margin-top:12px;line-height:1.55;">{{ labels.no_isr_per_injection }}</p>
+      {% endif %}
+      </div>
+    </div>
+    {% else %}
+    <h2>{{ labels.section_conc_time }}</h2>
+    <div class="card {{ 'ok' if curve_has_points else 'warn' }}">
+      <p class="strip-title strip-before-data-table" style="margin-top:4px;">{{ labels.conc_time_subtitle }}</p>
+      {% if conc_figure_rel %}
+      <p class="linear-calib-fig-para" style="margin-top:8px;">
+        <img src="{{ conc_figure_rel }}" alt="{{ labels.alt_conc_time_fig }}" class="fig" />
+      </p>
+      {% else %}
+      <p class="muted" style="margin-top:8px;">{{ labels.conc_time_no_fig }}</p>
+      {% endif %}
+
+      <p class="strip-title strip-before-data-table" style="margin-top:20px;">{{ labels.conc_time_per_injection }}</p>
+      {% if conc_negative_clamped_notice_zh %}
+      <p class="muted" style="margin-top:8px;line-height:1.55;">{{ conc_negative_clamped_notice_zh }}</p>
+      {% endif %}
+      {% if pk_unknown_table_rows and pk_unknown_table_rows|length > 0 %}
+      <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>{{ labels.type }}</th>
+            <th class="num">{{ labels.injection_order }}</th>
+            <th class="num">{{ labels.subject_col }}</th>
+            <th class="num">{{ labels.time_h_col }}</th>
+            <th class="num peak-ratio-th">{{ analyte_is_peak_area_ratio_header(analyte_display_zh, is_display_zh, labels) }}</th>
+            <th class="num">{{ labels.measured_conc }}</th>
+            <th>{{ analyte_display_zh }}{{ labels.analyte_chrom }}</th>
+            <th>{{ is_display_zh }}{{ labels.analyte_chrom }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in pk_unknown_table_rows %}
+          <tr>
+            <td style="max-width:200px;">{{ row.type_zh }}</td>
+            <td class="num">{{ row.injection_order }}</td>
+            <td class="num">{{ row.subject }}</td>
+            <td class="num">{{ row.time_h_str }}</td>
+            <td class="num">{{ row.response_str }}</td>
+            <td class="num">{{ row.conc_str }}</td>
+            <td style="vertical-align:top;">
+              {% if row.figure_AC_rel %}
+              <img src="{{ row.figure_AC_rel }}" alt="{{ labels.alt_inj_analyte.format(type=labels.sample_type_pk, analyte=analyte_display_zh, inj=row.injection_order) }}" class="selectivity-fig" />
+              {% else %}<span class="muted">—</span>{% endif %}
+            </td>
+            <td style="vertical-align:top;">
+              {% if row.figure_IS_rel %}
+              <img src="{{ row.figure_IS_rel }}" alt="{{ labels.alt_inj_is.format(type=labels.sample_type_pk, is=is_display_zh, inj=row.injection_order) }}" class="selectivity-fig" />
+              {% else %}<span class="muted">—</span>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      <p class="muted" style="margin-top:10px;">{{ labels.conc_time_csv_note }}</p>
+      {% else %}
+      <p class="muted">{{ labels.no_unknown_samples }}</p>
+      {% endif %}
+    </div>
+    {% endif %}
+    {% endif %}

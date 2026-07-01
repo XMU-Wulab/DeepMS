@@ -1,0 +1,69 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Generated outputs and local inputs
+out/
+plan.txt
+
+# Keep input folder layout, but never commit local/raw input data.
+input_data/**
+!input_data/
+!input_data/**/
+!input_data/**/.gitkeep
+!input_data/instrument_params/qual_params_input.csv
+!input_data/instrument_params/quan_params_input.csv
+!input_data/sequence_settings/sequence_input.csv
+
+# Local spectral libraries / databases
+database/**
+!database/
+!database/.gitkeep
+
+# Large model/artifact files
+ms_agent/model/*.pt
+ms_agent/model/*.npy
+ms_agent/model/*.model
+
+# Raw/vendor instrument and generated binary formats
+*.raw
+*.mzML
+*.mzML.gz
+*.wiff
+*.wiff.scan
+*.scan
+*.dam
+*.dab
+*.zip
+
+# Keep bundled LCMS template files required by the package
+!ms_agent/lcms_params/templates/*.dam
+!ms_agent/lcms_sequence/sequence_template.dab
+
+# Local dependency/vendor folders
+node_modules/
+input_data/**/pybatchclassyfire-master/
+
+# Local secrets/config
+.env
+config.yaml
+!config.example.yaml
+
+# R/local session files
+.Rhistory
+.RData
+.Rproj.user/
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
+
+# Office temp files
+~$*.xlsx
+~$*.docx

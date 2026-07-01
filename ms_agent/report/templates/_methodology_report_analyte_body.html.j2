@@ -1,0 +1,869 @@
+{% from '_methodology_report_macros.html.j2' import methodology_pass_class, methodology_card_class, methodology_indicator_badge, report_section_h2, analyte_metric_header, analyte_is_ratio_header, analyte_is_ratio_mean_header, list_sep, stmt_sep, fig_alt_inbatch, fig_alt_inbatch_precision, fig_alt_interbatch, fig_alt_interbatch_precision, fig_alt_sample, fig_alt_matrix_effect, fig_alt_fresh_baseline, batch3_display_only_stability, methodology_inbatch_qc, methodology_interbatch_qc with context %}
+    {% set section_state = namespace(no=2) %}
+    {% set zh_section_nums = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二'] %}
+    {{ report_section_h2(zh_section_nums[section_state.no], section_state.no, m_s01) }}
+    {% set section_state.no = section_state.no + 1 %}
+    {% for b in batches %}
+    <div class="card {% if b.linear_ok %}ok{% elif b.skipped %}warn{% else %}fail{% endif %}">
+      <h3 class="card-block-title">{{ b.batch_sheet }} {{ labels.calibration_curve }}</h3>
+      {% if b.linear_requirement_zh %}
+      <p style="margin-top:4px;line-height:1.65;color:rgba(0,0,0,0.82);"><strong>{{ labels.m10_acceptance_criteria }}</strong> {{ b.linear_requirement_zh }}</p>
+      {% endif %}
+      <p style="margin-top:12px;line-height:1.65;"
+         class="{% if b.skipped %}muted{% elif b.linear_ok %}pass{% else %}nopass{% endif %}">
+        <strong>{{ labels.analysis_result }}</strong>
+        {% if b.skipped %}
+        <span class="badge badge-warn" style="margin:0 8px 0 6px;">{{ labels.badge_not_evaluated }}</span>
+        {% elif b.linear_ok %}
+        <span class="badge badge-ok" style="margin:0 8px 0 6px;">{{ labels.linear_ok_badge }}</span>
+        {% else %}
+        <span class="badge badge-fail" style="margin:0 8px 0 6px;">{{ labels.linear_fail_badge }}</span>
+        {% endif %}
+        {{ b.status_one_liner | replace('待测物', analyte_display_zh) | replace('内标', is_display_zh) }}
+      </p>
+
+      {% if b.error_message %}
+      <p class="muted" style="margin-top:12px;">{{ b.error_message }}</p>
+      {% endif %}
+      {% if not b.skipped and b.linear_weighting_r2_html %}
+      <p class="linear-weight-r2-caption">
+        <strong>{{ labels.weighting_r2_block }}</strong>：
+      </p>
+      <div class="linear-weight-r2-wrap">{{ b.linear_weighting_r2_html|safe }}</div>
+      {% endif %}
+      {% if b.batch_fixed_weight_note_zh %}
+      <p class="muted" style="margin-top:10px;line-height:1.55;">{{ b.batch_fixed_weight_note_zh }}</p>
+      {% endif %}
+      {% if b.linear_ok or (not b.skipped and b.linear_reference_display) %}
+      {% if b.linear_plot_in_report %}
+      {% if b.figure_rel %}
+      <p class="linear-calib-fig-para" style="margin-top:14px;">
+        <img src="{{ b.figure_rel }}" alt="{{ b.batch_sheet }} {{ labels.calibration_curve }}" class="linear-calib-fig" />
+      </p>
+      {% endif %}
+      <p class="linear-equation-note">
+        <strong>{{ labels.regression_equation }}</strong>：<code>{{ b.equation }}</code>{{ labels.regression_y_x_note | replace('{analyte}', analyte_display_zh) | replace('{is}', is_display_zh) }}
+        {% if b.excluded_display and b.excluded_display|length > 0 %}
+        <br/>
+        {{ labels.excluded_cal_points }}{% for it in b.excluded_display %}<code>{{ it.nominal_str }} {{ concentration_unit | default('μg/mL') }}</code>{% if it.bias_before_str %}{{ labels.excluded_bias_before }}{{ it.bias_before_str }}{{ labels.excluded_bias_after }}{% endif %}{% if not loop.last %}{{ list_sep() }}{% endif %}{% endfor %}
+        <br/>
+        {{ b.weighting_zh }}{{ stmt_sep() }}R² = {{ b.r_squared }}{{ stmt_sep() }}{{ b.range_zh }}{{ stmt_sep() }}{{ labels.mean_accuracy }} = {{ b.mean_accuracy }}%
+        {% elif b.excluded and b.excluded|length > 0 %}
+        <br/>
+        {{ labels.excluded_cal_points }}{% for x in b.excluded %}<code>{{ x }} {{ concentration_unit | default('μg/mL') }}</code>{% if not loop.last %}{{ list_sep() }}{% endif %}{% endfor %}
+        <br/>
+        {{ b.weighting_zh }}{{ stmt_sep() }}R² = {{ b.r_squared }}{{ stmt_sep() }}{{ b.range_zh }}{{ stmt_sep() }}{{ labels.mean_accuracy }} = {{ b.mean_accuracy }}%
+        {% else %}
+        <br/>{{ b.weighting_zh }}{{ stmt_sep() }}R² = {{ b.r_squared }}{{ stmt_sep() }}{{ b.range_zh }}{{ stmt_sep() }}{{ labels.mean_accuracy }} = {{ b.mean_accuracy }}%
+        {% endif %}
+      </p>
+
+      {% if b.calibration_table and b.calibration_table|length > 0 %}
+      <p class="strip-title" style="margin-top:12px;">{{ labels.per_injection_results }}</p>
+      <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>{{ labels.type }}</th>
+            <th>{{ labels.injection_order }}</th>
+            <th class="num">{{ labels.nominal_conc }}</th>
+            <th class="num peak-ratio-th">{{ analyte_is_ratio_header(analyte_display_zh, is_display_zh, labels) }}</th>
+            <th class="num">{{ labels.measured_conc }}</th>
+            <th class="num">{{ labels.bias_pct }}</th>
+            <th>{{ labels.m10_pass_col }}</th>
+            <th class="wrap-th">{{ analyte_metric_header(analyte_display_zh, labels.analyte_chrom) }}</th>
+            <th class="wrap-th">{{ analyte_metric_header(is_display_zh, labels.analyte_chrom) }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in b.calibration_table %}
+          <tr>
+            <td>{{ row.type_zh | default(labels.calibration_standard) }}</td>
+            <td>{{ row.injection_order }}</td>
+            <td class="num">{{ row.nominal_str }}</td>
+            <td class="num">{{ row.response_str }}</td>
+            <td class="num">{{ row.back_str }}</td>
+            <td class="num">{{ row.bias_str }}</td>
+            <td class="{% if row.excluded_from_fit %}muted{% elif row.pass_m10_criterion %}pass{% else %}nopass{% endif %}">{% if row.excluded_from_fit %}{{ labels.data_excluded }}{% elif row.pass_m10_criterion %}{{ labels.yes }}{% else %}{{ labels.no }}{% endif %}</td>
+            <td style="vertical-align:top;">
+              {% if row.figure_AC_rel %}
+              <img src="{{ row.figure_AC_rel }}" alt="{{ fig_alt_sample(row.type_zh | default(labels.calibration_standard), row.injection_order, analyte_display_zh, html_lang) }}" class="selectivity-fig" />
+              {% else %}<span class="muted">—</span>{% endif %}
+            </td>
+            <td style="vertical-align:top;">
+              {% if row.figure_IS_rel %}
+              <img src="{{ row.figure_IS_rel }}" alt="{{ fig_alt_sample(row.type_zh | default(labels.calibration_standard), row.injection_order, is_display_zh, html_lang) }}" class="selectivity-fig" />
+              {% else %}<span class="muted">—</span>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% endif %}
+      {% else %}
+            <p class="muted" style="margin-top:14px;line-height:1.55;">
+        {{ labels.linear_plot_scope_note }}
+        {{ labels.for_batch }}<strong>{{ b.batch_sheet }}</strong>{{ labels.linear_plot_batch_note }}
+      </p>
+      {% endif %}
+      {% endif %}
+
+    </div>
+    {% endfor %}
+
+    {% set has_blank_matrix = namespace(value=false) %}
+    {% for b in batches %}
+    {% if b.blank_matrix and b.blank_matrix.table|default([])|length > 0 %}
+    {% set has_blank_matrix.value = true %}
+    {% endif %}
+    {% endfor %}
+    {% if has_blank_matrix.value %}
+    {{ report_section_h2(zh_section_nums[section_state.no], section_state.no, m_s02) }}
+    {% set section_state.no = section_state.no + 1 %}
+    {% for b in batches %}
+    {% if b.blank_matrix and b.blank_matrix.table|default([])|length > 0 %}
+    <div class="card {{ methodology_card_class(b.blank_matrix.all_pass) }}">
+      <h3 class="card-block-title">{{ b.blank_matrix.batch_sheet }} {{ labels.double_blank_matrix_samples }}</h3>
+      {% if b.blank_matrix.requirement_zh %}
+      <p style="margin-top:10px;line-height:1.65;color:rgba(0,0,0,0.82);"><strong>{{ labels.m10_acceptance_criteria }}</strong> {{ b.blank_matrix.requirement_zh }}</p>
+      {% endif %}
+      {% if b.blank_matrix.intro_zh %}
+      <p style="margin-top:10px;line-height:1.6;color:rgba(0,0,0,0.78);">{{ b.blank_matrix.intro_zh }}</p>
+      {% endif %}
+      <p style="margin-top:10px;line-height:1.55;"
+         class="{{ methodology_pass_class(b.blank_matrix.all_pass) }}">
+        <strong>{{ labels.analysis_result }}</strong>{{ methodology_indicator_badge(b.blank_matrix.all_pass, labels.dblblank_ok_badge, labels.dblblank_fail_badge, labels.badge_not_evaluated) }}{{ b.blank_matrix.summary_zh | replace('待测物', analyte_display_zh) | replace('内标', is_display_zh) }}
+      </p>
+      {% if b.blank_matrix.table and b.blank_matrix.table|length > 0 %}
+      <p class="strip-title" style="margin-top:12px;">{{ labels.per_injection_results }}</p>
+      <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>{{ labels.type }}</th>
+            <th class="num">{{ labels.injection_order }}</th>
+            <th class="num wrap-th">{{ analyte_metric_header(analyte_display_zh, labels.peak_area) }}</th>
+            <th class="num wrap-th">{{ analyte_metric_header(is_display_zh, labels.peak_area) }}</th>
+            <th class="num wrap-th">{{ analyte_metric_header(analyte_display_zh, labels.peak_area_upper) }}</th>
+            <th class="num wrap-th">{{ analyte_metric_header(is_display_zh, labels.peak_area_upper) }}</th>
+            <th class="wrap-th">{{ analyte_metric_header(analyte_display_zh, labels.analyte_pass) }}</th>
+            <th class="wrap-th">{{ analyte_metric_header(is_display_zh, labels.analyte_pass) }}</th>
+            <th class="wrap-th">{{ analyte_metric_header(analyte_display_zh, labels.analyte_chrom) }}</th>
+            <th class="wrap-th">{{ analyte_metric_header(is_display_zh, labels.analyte_chrom) }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in b.blank_matrix.table %}
+          <tr>
+            <td>{{ row.type_zh | default(labels.double_blank_matrix_samples) }}</td>
+            <td class="num">{{ row.injection_order }}</td>
+            <td class="num">{{ row.PeakArea_AC_str }}</td>
+            <td class="num">{{ row.PeakArea_IS_str }}</td>
+            <td class="num">{{ row.AC_limit_str }}</td>
+            <td class="num">{{ row.IS_limit_str }}</td>
+            <td class="{% if row.AC_pass %}pass{% else %}nopass{% endif %}">{% if row.AC_pass %}{{ labels.yes }}{% else %}{{ labels.no }}{% endif %}</td>
+            <td class="{% if row.IS_pass %}pass{% else %}nopass{% endif %}">{% if row.IS_pass %}{{ labels.yes }}{% else %}{{ labels.no }}{% endif %}</td>
+            <td style="vertical-align:top;">
+              {% if row.figure_AC_rel %}
+              <img src="{{ row.figure_AC_rel }}" alt="{{ fig_alt_sample(labels.double_blank_matrix_samples, row.injection_order, analyte_display_zh, html_lang) }}" class="selectivity-fig" />
+              {% else %}
+              <span class="muted">—</span>
+              {% endif %}
+            </td>
+            <td style="vertical-align:top;">
+              {% if row.figure_IS_rel %}
+              <img src="{{ row.figure_IS_rel }}" alt="{{ fig_alt_sample(labels.double_blank_matrix_samples, row.injection_order, is_display_zh, html_lang) }}" class="selectivity-fig" />
+              {% else %}
+              <span class="muted">—</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% endif %}
+
+    </div>
+    {% endif %}
+    {% endfor %}
+    {% endif %}
+
+    {% set has_zero_concentration = namespace(value=false) %}
+    {% for b in batches %}
+    {% if b.zero_concentration and b.zero_concentration.table|default([])|length > 0 %}
+    {% set has_zero_concentration.value = true %}
+    {% endif %}
+    {% endfor %}
+    {% if has_zero_concentration.value %}
+    {{ report_section_h2(zh_section_nums[section_state.no], section_state.no, m_s03) }}
+    {% set section_state.no = section_state.no + 1 %}
+    {% for b in batches %}
+    {% if b.zero_concentration and b.zero_concentration.table|default([])|length > 0 %}
+    <div class="card {{ methodology_card_class(b.zero_concentration.all_pass) }}">
+      <h3 class="card-block-title">{{ b.zero_concentration.batch_sheet }} {{ labels.zero_conc_samples }}</h3>
+      {% if b.zero_concentration.intro_zh %}
+      <p style="margin-top:10px;line-height:1.6;color:rgba(0,0,0,0.78);">{{ b.zero_concentration.intro_zh }}</p>
+      {% endif %}
+      <p style="margin-top:10px;line-height:1.55;"
+         class="{{ methodology_pass_class(b.zero_concentration.all_pass) }}">
+        <strong>{{ labels.analysis_result }}</strong>{{ methodology_indicator_badge(b.zero_concentration.all_pass, labels.zeroconc_ok_badge, labels.zeroconc_fail_badge, labels.badge_not_evaluated) }}{{ b.zero_concentration.summary_zh | replace('待测物', analyte_display_zh) | replace('内标', is_display_zh) }}
+      </p>
+      {% if b.zero_concentration.table and b.zero_concentration.table|length > 0 %}
+      <p class="strip-title" style="margin-top:12px;">{{ labels.per_injection_results }}</p>
+      <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>{{ labels.type }}</th>
+            <th class="num">{{ labels.injection_order }}</th>
+            <th class="num wrap-th">{{ analyte_metric_header(analyte_display_zh, labels.peak_area) }}</th>
+            <th class="num wrap-th">{{ analyte_metric_header(is_display_zh, labels.peak_area) }}</th>
+            <th class="num wrap-th">{{ analyte_metric_header(analyte_display_zh, labels.peak_area_upper) }}</th>
+            <th class="wrap-th">{{ analyte_metric_header(analyte_display_zh, labels.analyte_pass) }}</th>
+            <th class="wrap-th">{{ analyte_metric_header(analyte_display_zh, labels.analyte_chrom) }}</th>
+            <th class="wrap-th">{{ analyte_metric_header(is_display_zh, labels.analyte_chrom) }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in b.zero_concentration.table %}
+          <tr>
+            <td>{{ row.type_zh | default(labels.zero_conc_samples) }}</td>
+            <td class="num">{{ row.injection_order }}</td>
+            <td class="num">{{ row.PeakArea_AC_str }}</td>
+            <td class="num">{{ row.PeakArea_IS_str }}</td>
+            <td class="num">{{ row.AC_limit_str }}</td>
+            <td class="{% if row.AC_pass %}pass{% else %}nopass{% endif %}">{% if row.AC_pass %}{{ labels.yes }}{% else %}{{ labels.no }}{% endif %}</td>
+            <td style="vertical-align:top;">
+              {% if row.figure_AC_rel %}
+              <img src="{{ row.figure_AC_rel }}" alt="{{ fig_alt_sample(labels.zero_conc_samples, row.injection_order, analyte_display_zh, html_lang) }}" class="selectivity-fig" />
+              {% else %}
+              <span class="muted">—</span>
+              {% endif %}
+            </td>
+            <td style="vertical-align:top;">
+              {% if row.figure_IS_rel %}
+              <img src="{{ row.figure_IS_rel }}" alt="{{ fig_alt_sample(labels.zero_conc_samples, row.injection_order, is_display_zh, html_lang) }}" class="selectivity-fig" />
+              {% else %}
+              <span class="muted">—</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% endif %}
+
+    </div>
+    {% endif %}
+    {% endfor %}
+    {% endif %}
+
+    {% set has_batch1_methods = namespace(value=false) %}
+    {% for b in batches %}
+    {% if b.batch_sheet == 'Batch1' %}
+    {% if (b.selectivity and b.selectivity.table|default([])|length > 0)
+       or (b.specificity and b.specificity.all_pass is not none)
+       or (b.carryover and b.carryover.table|default([])|length > 0)
+       or (b.dqc and b.dqc.table|default([])|length > 0)
+       or (b.inbatch_qc and b.inbatch_qc.merged_sample_table|default([])|length > 0) %}
+    {% set has_batch1_methods.value = true %}
+    {% endif %}
+    {% endif %}
+    {% endfor %}
+    {% if has_batch1_methods.value %}
+    {% set batch1_title_parts = [] %}
+    {% for b in batches %}
+    {% if b.batch_sheet == 'Batch1' %}
+    {% if b.selectivity and b.selectivity.table|default([])|length > 0 %}{% set _ = batch1_title_parts.append(labels.selectivity) %}{% endif %}
+    {% if b.specificity and b.specificity.all_pass is not none %}{% set _ = batch1_title_parts.append(labels.specificity) %}{% endif %}
+    {% if b.carryover and b.carryover.table|default([])|length > 0 %}{% set _ = batch1_title_parts.append(labels.carryover) %}{% endif %}
+    {% if b.dqc and b.dqc.table|default([])|length > 0 %}{% set _ = batch1_title_parts.append(labels.dilution_integrity) %}{% endif %}
+    {% if b.inbatch_qc and b.inbatch_qc.merged_sample_table|default([])|length > 0 %}{% set _ = batch1_title_parts.append(labels.within_batch_accuracy_precision) %}{% endif %}
+    {% endif %}
+    {% endfor %}
+    {% if html_lang == 'en' %}
+    {% set batch1_title = "Batch1: " ~ (batch1_title_parts | join(", ")) %}
+    {% else %}
+    {% set batch1_title = "Batch1：" ~ (batch1_title_parts | join("、")) %}
+    {% endif %}
+    {{ report_section_h2(zh_section_nums[section_state.no], section_state.no, batch1_title) }}
+    {% set section_state.no = section_state.no + 1 %}
+    {% for b in batches %}
+    {% if b.batch_sheet == 'Batch1' %}
+    {% if b.selectivity or b.specificity or b.carryover or b.dqc or b.inbatch_qc %}
+      {% if b.selectivity and b.selectivity.table|default([])|length > 0 %}
+    <div class="card {{ methodology_card_class(b.selectivity.all_pass) }}">
+      <h3 class="card-block-title">{{ labels.selectivity }}</h3>
+      {% if b.selectivity.requirement_zh %}
+      <p style="margin-top:8px;line-height:1.65;color:rgba(0,0,0,0.82);"><strong>{{ labels.m10_acceptance_criteria }}</strong> {{ b.selectivity.requirement_zh }}</p>
+      {% endif %}
+      <p style="margin-top:10px;line-height:1.55;"
+         class="{{ methodology_pass_class(b.selectivity.all_pass) }}">
+        <strong>{{ labels.analysis_result }}</strong>{{ methodology_indicator_badge(b.selectivity.all_pass, labels.selectivity_ok_badge, labels.selectivity_fail_badge, labels.badge_not_evaluated) }}{{ b.selectivity.summary_zh | replace('待测物', analyte_display_zh) | replace('内标', is_display_zh) }}
+      </p>
+      {% if b.selectivity.table and b.selectivity.table|length > 0 %}
+      <p class="strip-title" style="margin-top:12px;">{{ labels.per_injection_results }}</p>
+      <div class="table-scroll">
+      <table class="table-selectivity">
+        <thead>
+          <tr>
+            <th>{{ labels.type }}</th>
+            <th>{{ labels.matrix_id }}</th>
+            <th class="num">{{ labels.injection_order }}</th>
+            <th class="num wrap-th">{{ analyte_metric_header(analyte_display_zh, labels.peak_area) }}</th>
+            <th class="num wrap-th">{{ analyte_metric_header(is_display_zh, labels.peak_area) }}</th>
+            <th class="num wrap-th">{{ analyte_metric_header(analyte_display_zh, labels.peak_area_upper) }}</th>
+            <th class="num wrap-th">{{ analyte_metric_header(is_display_zh, labels.peak_area_upper) }}</th>
+            <th class="wrap-th">{{ analyte_metric_header(analyte_display_zh, labels.analyte_pass) }}</th>
+            <th class="wrap-th">{{ analyte_metric_header(is_display_zh, labels.analyte_pass) }}</th>
+            <th class="wrap-th">{{ analyte_metric_header(analyte_display_zh, labels.analyte_chrom) }}</th>
+            <th class="wrap-th">{{ analyte_metric_header(is_display_zh, labels.analyte_chrom) }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in b.selectivity.table %}
+          <tr>
+            <td>{{ row.type_zh | default(labels.double_blank_matrix_samples) }}</td>
+            <td>{{ row.matrix_id }}</td>
+            <td class="num">{{ row.injection_order }}</td>
+            <td class="num">{{ row.PeakArea_AC_str }}</td>
+            <td class="num">{{ row.PeakArea_IS_str }}</td>
+            <td class="num">{{ row.AC_limit_str }}</td>
+            <td class="num">{{ row.IS_limit_str }}</td>
+            <td class="{% if row.AC_pass %}pass{% else %}nopass{% endif %}">{% if row.AC_pass %}{{ labels.yes }}{% else %}{{ labels.no }}{% endif %}</td>
+            <td class="{% if row.IS_pass is not none and row.IS_pass %}pass{% elif row.IS_pass is not none %}nopass{% endif %}">{% if row.IS_pass is none %}<span class="muted">—</span>{% elif row.IS_pass %}{{ labels.yes }}{% else %}{{ labels.no }}{% endif %}</td>
+            <td style="vertical-align:top;">
+              {% if row.figure_AC_rel %}
+              <img src="{{ row.figure_AC_rel }}" alt="{{ fig_alt_sample(labels.selectivity, row.injection_order, analyte_display_zh, html_lang) }}" class="selectivity-fig" />
+              {% else %}
+              <span class="muted">—</span>
+              {% endif %}
+            </td>
+            <td style="vertical-align:top;">
+              {% if row.figure_IS_rel %}
+              <img src="{{ row.figure_IS_rel }}" alt="{{ fig_alt_sample(labels.selectivity, row.injection_order, is_display_zh, html_lang) }}" class="selectivity-fig" />
+              {% else %}
+              <span class="muted">—</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% endif %}
+    </div>
+      {% endif %}
+
+      {% if b.specificity and b.specificity.all_pass is not none %}
+    <div class="card {{ methodology_card_class(b.specificity.all_pass) }}">
+      <h3 class="card-block-title">{{ labels.specificity }}</h3>
+      {% if b.specificity.requirement_zh %}
+      <p style="margin-top:10px;line-height:1.65;color:rgba(0,0,0,0.82);"><strong>{{ labels.m10_acceptance_criteria }}</strong> {{ b.specificity.requirement_zh }}</p>
+      {% endif %}
+      <p style="margin-top:10px;line-height:1.65;"
+         class="{{ methodology_pass_class(b.specificity.all_pass) }}">
+        <strong>{{ labels.analysis_result }}</strong>{{ methodology_indicator_badge(b.specificity.all_pass, labels.specificity_ok_badge, labels.specificity_fail_badge, labels.badge_not_evaluated) }}{{ b.specificity.intro_zh | replace('待测物', analyte_display_zh) | replace('内标', is_display_zh) }}
+      </p>
+      {% if b.specificity.lqc_highlight_zh %}
+      <p style="margin-top:10px;line-height:1.55;" class="muted">{{ b.specificity.lqc_highlight_zh }}</p>
+      {% endif %}
+
+      <p class="strip-title" style="margin-bottom:2px;">{{ labels.chromatogram_overview }}</p>
+      <p class="strip-title" style="margin-top:0;">{{ labels.double_blank_all }}</p>
+      {% if b.specificity.strip_selectivity and b.specificity.strip_selectivity|length > 0 %}
+      <div class="fig-strip">
+        {% for it in b.specificity.strip_selectivity %}
+        <div class="fig-strip-item">
+          <img src="{{ it.src }}" alt="{{ it.label }}" />
+          <div class="cap">{{ it.label }}</div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="muted" style="margin-bottom:12px;">{{ labels.no_selectivity_figs }}</p>
+      {% endif %}
+
+      <p class="strip-title" style="margin-bottom:2px;">{{ labels.lloq_strip_all }}</p>
+      {% if b.specificity.strip_lloq and b.specificity.strip_lloq|length > 0 %}
+      <div class="fig-strip">
+        {% for it in b.specificity.strip_lloq %}
+        <div class="fig-strip-item">
+          <img src="{{ it.src }}" alt="{{ it.label }}" />
+          <div class="cap">{{ it.label }}</div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="muted" style="margin-bottom:12px;">{{ labels.no_lloq_figs }}</p>
+      {% endif %}
+
+      <p class="strip-title" style="margin-bottom:2px;">{{ labels.lqc_strip_all }}</p>
+      {% if b.specificity.strip_lqc and b.specificity.strip_lqc|length > 0 %}
+      <div class="fig-strip">
+        {% for it in b.specificity.strip_lqc %}
+        <div class="fig-strip-item">
+          <img src="{{ it.src }}" alt="{{ it.label }}" />
+          <div class="cap">{{ it.label }}</div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="muted" style="margin-bottom:12px;">{{ labels.no_lqc_figs }}</p>
+      {% endif %}
+    </div>
+      {% endif %}
+
+      {% if b.carryover and b.carryover.table|default([])|length > 0 %}
+    <div class="card {{ methodology_card_class(b.carryover.all_pass) }}">
+      <h3 class="card-block-title">{{ labels.carryover }}</h3>
+      {% if b.carryover.requirement_zh %}
+      <p style="margin-top:10px;line-height:1.65;color:rgba(0,0,0,0.82);"><strong>{{ labels.m10_acceptance_criteria }}</strong> {{ b.carryover.requirement_zh }}</p>
+      {% endif %}
+      {% if b.carryover.intro_zh %}
+      <p style="margin-top:10px;line-height:1.6;color:rgba(0,0,0,0.78);">{{ b.carryover.intro_zh }}</p>
+      {% endif %}
+      <p style="margin-top:10px;line-height:1.55;"
+         class="{{ methodology_pass_class(b.carryover.all_pass) }}">
+        <strong>{{ labels.analysis_result }}</strong>{{ methodology_indicator_badge(b.carryover.all_pass, labels.carryover_ok_badge, labels.carryover_fail_badge, labels.badge_not_evaluated) }}{{ b.carryover.summary_zh | replace('待测物', analyte_display_zh) | replace('内标', is_display_zh) }}
+      </p>
+      {% if b.carryover.table and b.carryover.table|length > 0 %}
+      <p class="strip-title" style="margin-top:12px;">{{ labels.per_injection_results }}</p>
+      <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>{{ labels.type }}</th>
+            <th class="num">{{ labels.injection_order }}</th>
+            <th class="num wrap-th">{{ analyte_metric_header(analyte_display_zh, labels.peak_area) }}</th>
+            <th class="num wrap-th">{{ analyte_metric_header(is_display_zh, labels.peak_area) }}</th>
+            <th class="num wrap-th">{{ analyte_metric_header(analyte_display_zh, labels.analyte_limit) }}</th>
+            <th class="num wrap-th">{{ analyte_metric_header(is_display_zh, labels.analyte_limit) }}</th>
+            <th class="wrap-th">{{ analyte_metric_header(analyte_display_zh, labels.analyte_pass) }}</th>
+            <th class="wrap-th">{{ analyte_metric_header(is_display_zh, labels.analyte_pass) }}</th>
+            <th>{{ labels.overall_pass }}</th>
+            <th class="wrap-th">{{ analyte_metric_header(analyte_display_zh, labels.analyte_chrom) }}</th>
+            <th class="wrap-th">{{ analyte_metric_header(is_display_zh, labels.analyte_chrom) }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in b.carryover.table %}
+          <tr>
+            <td>{{ row.sample_type }}</td>
+            <td class="num">{{ row.injection_order }}</td>
+            <td class="num">{{ row.PeakArea_AC_str }}</td>
+            <td class="num">{{ row.PeakArea_IS_str }}</td>
+            <td class="num">{{ row.AC_limit_str }}</td>
+            <td class="num">{{ row.IS_limit_str }}</td>
+            <td class="{% if row.AC_pass %}pass{% else %}nopass{% endif %}">{% if row.AC_pass %}{{ labels.yes }}{% else %}{{ labels.no }}{% endif %}</td>
+            <td class="{% if row.IS_pass %}pass{% else %}nopass{% endif %}">{% if row.IS_pass %}{{ labels.yes }}{% else %}{{ labels.no }}{% endif %}</td>
+            <td class="{% if row.Pass %}pass{% else %}nopass{% endif %}">{% if row.Pass %}{{ labels.yes }}{% else %}{{ labels.no }}{% endif %}</td>
+            <td style="vertical-align:top;">
+              {% if row.figure_AC_rel %}
+              <img src="{{ row.figure_AC_rel }}" alt="{{ fig_alt_sample(labels.carryover, row.injection_order, analyte_display_zh, html_lang) }}" class="selectivity-fig" />
+              {% else %}<span class="muted">—</span>{% endif %}
+            </td>
+            <td style="vertical-align:top;">
+              {% if row.figure_IS_rel %}
+              <img src="{{ row.figure_IS_rel }}" alt="{{ fig_alt_sample(labels.carryover, row.injection_order, is_display_zh, html_lang) }}" class="selectivity-fig" />
+              {% else %}<span class="muted">—</span>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% endif %}
+    </div>
+      {% endif %}
+
+      {% if b.dqc and b.dqc.table|default([])|length > 0 %}
+    <div class="card {{ methodology_card_class(b.dqc.overall_pass) }}">
+      <h3 class="card-block-title">{{ labels.dilution_integrity }}</h3>
+      {% if b.dqc.requirement_zh %}
+      <p style="margin-top:10px;line-height:1.65;color:rgba(0,0,0,0.82);"><strong>{{ labels.m10_acceptance_criteria }}</strong> {{ b.dqc.requirement_zh }}</p>
+      {% endif %}
+      {% if b.dqc.intro_zh %}
+      <p style="margin-top:10px;line-height:1.6;color:rgba(0,0,0,0.78);">{{ b.dqc.intro_zh }}</p>
+      {% endif %}
+      <p style="margin-top:10px;line-height:1.55;"
+         class="{{ methodology_pass_class(b.dqc.overall_pass) }}">
+        <strong>{{ labels.analysis_result }}</strong>{{ methodology_indicator_badge(b.dqc.overall_pass, labels.dqc_ok_badge, labels.dqc_fail_badge, labels.badge_not_evaluated) }}{{ b.dqc.summary_zh | replace('待测物', analyte_display_zh) | replace('内标', is_display_zh) }}
+      </p>
+      {% if b.dqc.table and b.dqc.table|length > 0 %}
+      <p class="strip-title" style="margin-top:12px;">{{ labels.per_injection_results }}</p>
+      <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>{{ labels.qc_type }}</th>
+            <th class="num">{{ labels.injection_order }}</th>
+            <th>{{ labels.concentration }}</th>
+            <th class="num">{{ labels.nominal_conc }}</th>
+            <th class="num peak-ratio-th">{{ analyte_is_ratio_header(analyte_display_zh, is_display_zh, labels) }}</th>
+            <th class="num">{{ labels.measured_conc }}</th>
+            <th class="num">{{ labels.accuracy_pct }}</th>
+            <th class="wrap-th">{{ analyte_metric_header(analyte_display_zh, labels.analyte_chrom) }}</th>
+            <th class="wrap-th">{{ analyte_metric_header(is_display_zh, labels.analyte_chrom) }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in b.dqc.table %}
+          <tr>
+            <td>{{ row.sample_type }}</td>
+            <td class="num">{{ row.injection_order }}</td>
+            <td style="max-width:180px;word-break:break-all;">{{ row.nominal_raw_str }}</td>
+            <td class="num">{{ row.nominal_ug_ml_str }}</td>
+            <td class="num">{{ row.response_str }}</td>
+            <td class="num">{{ row.back_str }}</td>
+            <td class="num">{{ row.accuracy_str }}</td>
+            <td style="vertical-align:top;">
+              {% if row.figure_AC_rel %}
+              <img src="{{ row.figure_AC_rel }}" alt="{{ fig_alt_sample(row.sample_type, row.injection_order, analyte_display_zh, html_lang) }}" class="selectivity-fig" />
+              {% else %}<span class="muted">—</span>{% endif %}
+            </td>
+            <td style="vertical-align:top;">
+              {% if row.figure_IS_rel %}
+              <img src="{{ row.figure_IS_rel }}" alt="{{ fig_alt_sample(row.sample_type, row.injection_order, is_display_zh, html_lang) }}" class="selectivity-fig" />
+              {% else %}<span class="muted">—</span>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% endif %}
+      {% if b.dqc.precision_rows and b.dqc.precision_rows|length > 0 %}
+      <p class="strip-title strip-before-data-table" style="margin-top:20px;">{{ labels.precision }}</p>
+      <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>{{ labels.qc_type }}</th>
+            <th class="num peak-ratio-th">{{ analyte_is_ratio_mean_header(analyte_display_zh, is_display_zh, labels) }}</th>
+            <th class="num wrap-th">{{ labels.mean_measured_conc }}</th>
+            <th class="num wrap-th">{{ labels.std_ug_ml }}</th>
+            <th class="num wrap-th">{{ labels.precision_pct }}</th>
+            <th class="wrap-th">{{ labels.m10_pass_col }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for pr in b.dqc.precision_rows %}
+          <tr>
+            <td style="max-width:200px;">{{ pr.qc_label }}</td>
+            <td class="num">{{ pr.response_mean_str }}</td>
+            <td class="num">{{ pr.back_mean_str }}</td>
+            <td class="num">{{ pr.back_std_str }}</td>
+            <td class="num">{{ pr.precision_cv_str }}</td>
+            <td class="{% if pr.precision_pass %}pass{% else %}nopass{% endif %}">{% if pr.precision_pass %}{{ labels.yes }}{% else %}{{ labels.no }}{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% endif %}
+    </div>
+      {% endif %}
+
+      {% if b.inbatch_qc and b.inbatch_qc.merged_sample_table|default([])|length > 0 %}
+    <div class="card {{ methodology_card_class(b.inbatch_qc.overall_all_pass) }}">
+      {{ methodology_inbatch_qc(b, analyte_display_zh, is_display_zh, labels, html_lang) }}
+    </div>
+      {% endif %}
+
+    {% elif not b.skipped and not b.linear_ok %}
+    <div class="card warn">
+      <p style="margin-top:10px;line-height:1.65;" class="nopass">{{ labels.linear_fail_batch_warn }}</p>
+    </div>
+    {% endif %}
+    {% endif %}
+    {% endfor %}
+    {% endif %}
+
+    {% set has_batch2_methods = namespace(value=false) %}
+    {% for b in batches %}
+    {% if b.batch_sheet == 'Batch2' %}
+    {% if (b.matrix_spike and b.matrix_spike.sample_table|default([])|length > 0)
+       or (b.inbatch_qc and b.inbatch_qc.merged_sample_table|default([])|length > 0) %}
+    {% set has_batch2_methods.value = true %}
+    {% endif %}
+    {% endif %}
+    {% endfor %}
+    {% if has_batch2_methods.value %}
+    {% set batch2_title_parts = [] %}
+    {% for b in batches %}
+    {% if b.batch_sheet == 'Batch2' %}
+    {% if b.matrix_spike and b.matrix_spike.sample_table|default([])|length > 0 %}{% set _ = batch2_title_parts.append(labels.matrix_effect) %}{% endif %}
+    {% if b.inbatch_qc and b.inbatch_qc.merged_sample_table|default([])|length > 0 %}{% set _ = batch2_title_parts.append(labels.within_batch_accuracy_precision) %}{% endif %}
+    {% endif %}
+    {% endfor %}
+    {% if html_lang == 'en' %}
+    {% set batch2_title = "Batch2: " ~ (batch2_title_parts | join(", ")) %}
+    {% else %}
+    {% set batch2_title = "Batch2：" ~ (batch2_title_parts | join("、")) %}
+    {% endif %}
+    {{ report_section_h2(zh_section_nums[section_state.no], section_state.no, batch2_title) }}
+    {% set section_state.no = section_state.no + 1 %}
+    {% for b in batches %}
+    {% if b.batch_sheet == 'Batch2' %}
+    {% if b.matrix_spike or b.inbatch_qc %}
+      {% if b.matrix_spike and b.matrix_spike.sample_table|default([])|length > 0 %}
+    <div class="card {{ methodology_card_class(b.matrix_spike.all_pass) }}">
+      <h3 class="card-block-title">{{ labels.matrix_effect }}</h3>
+      {% if b.matrix_spike.requirement_zh %}
+      <p style="margin-top:10px;line-height:1.65;color:rgba(0,0,0,0.82);"><strong>{{ labels.m10_acceptance_criteria }}</strong> {{ b.matrix_spike.requirement_zh }}</p>
+      {% endif %}
+      {% if b.matrix_spike.intro_zh %}
+      <p style="margin-top:10px;line-height:1.6;color:rgba(0,0,0,0.78);">{{ b.matrix_spike.intro_zh }}</p>
+      {% endif %}
+      <p style="margin-top:10px;line-height:1.65;"
+         class="{{ methodology_pass_class(b.matrix_spike.all_pass) }}">
+        <strong>{{ labels.analysis_result }}</strong>{{ methodology_indicator_badge(b.matrix_spike.all_pass, labels.matrix_ok_badge, labels.matrix_fail_badge, labels.badge_not_evaluated) }}{{ b.matrix_spike.summary_zh | replace('待测物', analyte_display_zh) | replace('内标', is_display_zh) }}
+      </p>
+      {% if b.matrix_spike.sample_table and b.matrix_spike.sample_table|length > 0 %}
+      <p class="strip-title" style="margin-top:14px;">{{ labels.per_injection_results }}</p>
+      <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>{{ labels.qc_type }}</th>
+            <th class="num">{{ labels.injection_order }}</th>
+            <th class="num">{{ labels.nominal_conc }}</th>
+            <th class="num peak-ratio-th">{{ analyte_is_ratio_header(analyte_display_zh, is_display_zh, labels) }}</th>
+            <th class="num">{{ labels.measured_conc }}</th>
+            <th class="num">{{ labels.accuracy_pct }}</th>
+            <th>{{ labels.m10_pass_col }}</th>
+            <th class="wrap-th">{{ analyte_metric_header(analyte_display_zh, labels.analyte_chrom) }}</th>
+            <th class="wrap-th">{{ analyte_metric_header(is_display_zh, labels.analyte_chrom) }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in b.matrix_spike.sample_table %}
+          <tr>
+            <td>{{ row.source_zh }}</td>
+            <td class="num">{{ row.injection_order }}</td>
+            <td class="num">{{ row.nominal_str }}</td>
+            <td class="num">{{ row.response_str }}</td>
+            <td class="num">{{ row.back_str }}</td>
+            <td class="num">{{ row.accuracy_str }}</td>
+            <td class="{% if row.accuracy_pass %}pass{% else %}nopass{% endif %}">{% if row.accuracy_pass %}{{ labels.yes }}{% else %}{{ labels.no }}{% endif %}</td>
+            <td style="vertical-align:top;">
+              {% if row.figure_AC_rel %}
+              <img src="{{ row.figure_AC_rel }}" alt="{{ fig_alt_matrix_effect(analyte_display_zh, html_lang) }}" class="selectivity-fig" />
+              {% else %}<span class="muted">—</span>{% endif %}
+            </td>
+            <td style="vertical-align:top;">
+              {% if row.figure_IS_rel %}
+              <img src="{{ row.figure_IS_rel }}" alt="{{ fig_alt_matrix_effect(is_display_zh, html_lang) }}" class="selectivity-fig" />
+              {% else %}<span class="muted">—</span>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% endif %}
+      {% if b.matrix_spike.precision_table and b.matrix_spike.precision_table|length > 0 %}
+      <p class="strip-title strip-before-data-table" style="margin-top:16px;">{{ labels.grouped_precision }}</p>
+      <table>
+        <thead>
+          <tr>
+            <th>{{ labels.qc_type }}</th>
+            <th class="num">{{ labels.nominal_conc }}</th>
+            <th class="num">{{ labels.replicates_n }}</th>
+            <th class="num peak-ratio-th">{{ analyte_is_ratio_mean_header(analyte_display_zh, is_display_zh, labels) }}</th>
+            <th class="num wrap-th">{{ labels.response_std }}</th>
+            <th class="num wrap-th">{{ labels.precision_pct }}</th>
+            <th class="wrap-th">{{ labels.m10_pass_col }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in b.matrix_spike.precision_table %}
+          <tr>
+            <td>{{ row.source_zh }}</td>
+            <td class="num">{{ row.nominal_str }}</td>
+            <td class="num">{{ row.n }}</td>
+            <td class="num">{{ row.mean_str }}</td>
+            <td class="num">{{ row.std_str }}</td>
+            <td class="num">{{ row.cv_str }}</td>
+            <td class="{% if row.precision_pass %}pass{% else %}nopass{% endif %}">{% if row.precision_pass %}{{ labels.yes }}{% else %}{{ labels.no }}{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </div>
+      {% endif %}
+
+      {% if b.inbatch_qc and b.inbatch_qc.merged_sample_table|default([])|length > 0 %}
+    <div class="card {{ methodology_card_class(b.inbatch_qc.overall_all_pass) }}">
+      {{ methodology_inbatch_qc(b, analyte_display_zh, is_display_zh, labels, html_lang) }}
+    </div>
+      {% endif %}
+
+    {% elif not b.skipped and not b.linear_ok %}
+    <div class="card warn">
+      <p style="margin-top:10px;line-height:1.65;" class="nopass">{{ labels.linear_fail_batch_warn }}</p>
+    </div>
+    {% endif %}
+    {% endif %}
+    {% endfor %}
+    {% endif %}
+
+    {% set has_batch3_methods = namespace(value=false) %}
+    {% for b in batches %}
+    {% if b.batch_sheet == 'Batch3' %}
+    {% if (b.stability_baseline and b.stability_baseline.merged_baseline_sample_table|default([])|length > 0)
+       or (b.short_term_room_stability and b.short_term_room_stability.merged_sample_table|default([])|length > 0)
+       or (b.freeze_thaw_stability and b.freeze_thaw_stability.merged_sample_table|default([])|length > 0)
+       or (b.long_term_storage_stability and b.long_term_storage_stability.merged_sample_table|default([])|length > 0)
+       or (b.inbatch_qc and b.inbatch_qc.merged_sample_table|default([])|length > 0) %}
+    {% set has_batch3_methods.value = true %}
+    {% endif %}
+    {% endif %}
+    {% endfor %}
+    {% if has_batch3_methods.value %}
+    {% set batch3_title_parts = [] %}
+    {% for b in batches %}
+    {% if b.batch_sheet == 'Batch3' %}
+    {% if b.stability_baseline and b.stability_baseline.merged_baseline_sample_table|default([])|length > 0 %}{% set _ = batch3_title_parts.append("Stability Reference" if html_lang == 'en' else "稳定性比较基准") %}{% endif %}
+    {% if (b.short_term_room_stability and b.short_term_room_stability.merged_sample_table|default([])|length > 0)
+       or (b.freeze_thaw_stability and b.freeze_thaw_stability.merged_sample_table|default([])|length > 0)
+       or (b.long_term_storage_stability and b.long_term_storage_stability.merged_sample_table|default([])|length > 0) %}{% set _ = batch3_title_parts.append(labels.stability) %}{% endif %}
+    {% if b.inbatch_qc and b.inbatch_qc.merged_sample_table|default([])|length > 0 %}{% set _ = batch3_title_parts.append(labels.within_batch_accuracy_precision) %}{% endif %}
+    {% endif %}
+    {% endfor %}
+    {% if html_lang == 'en' %}
+    {% set batch3_title = "Batch3: " ~ (batch3_title_parts | join(", ")) %}
+    {% else %}
+    {% set batch3_title = "Batch3：" ~ (batch3_title_parts | join("、")) %}
+    {% endif %}
+    {{ report_section_h2(zh_section_nums[section_state.no], section_state.no, batch3_title) }}
+    {% set section_state.no = section_state.no + 1 %}
+    {% for b in batches %}
+    {% if b.batch_sheet == 'Batch3' %}
+    {% if b.inbatch_qc or b.stability_baseline or b.short_term_room_stability or b.freeze_thaw_stability or b.long_term_storage_stability %}
+      {% if b.stability_baseline and b.stability_baseline.merged_baseline_sample_table|default([])|length > 0 %}
+    <div class="card {{ methodology_card_class(b.stability_baseline.overall_all_pass) }}">
+      <h3 class="card-block-title">{{ labels.stability_baseline_title }}</h3>
+      {% if b.stability_baseline.requirement_zh %}
+      <p style="margin-top:10px;line-height:1.65;color:rgba(0,0,0,0.82);"><strong>{{ labels.m10_acceptance_criteria }}</strong> {{ b.stability_baseline.requirement_zh }}</p>
+      {% endif %}
+      {% if b.stability_baseline.intro_zh %}
+      <p style="margin-top:10px;line-height:1.6;color:rgba(0,0,0,0.78);"><strong>{{ labels.section_content }}</strong>{{ b.stability_baseline.intro_zh }}</p>
+      {% endif %}
+      <p style="margin-top:10px;line-height:1.65;"
+         class="{{ methodology_pass_class(b.stability_baseline.overall_all_pass) }}">
+        <strong>{{ labels.analysis_result }}</strong>{{ methodology_indicator_badge(b.stability_baseline.overall_all_pass, labels.baseline_ok_badge, labels.baseline_fail_badge, labels.badge_not_evaluated) }}{{ b.stability_baseline.summary_zh | replace('待测物', analyte_display_zh) | replace('内标', is_display_zh) }}
+      </p>
+      {% for blk in b.stability_baseline.baseline_blocks %}
+      {% if not blk.has_samples and blk.summary_zh %}
+      <p class="muted" style="margin-top:8px;line-height:1.55;">{{ blk.title_short_zh }}{% if html_lang == 'en' %}: {% else %}：{% endif %}{{ blk.summary_zh }}</p>
+      {% endif %}
+      {% endfor %}
+      {% if b.stability_baseline.merged_baseline_summary_rows and b.stability_baseline.merged_baseline_summary_rows|length > 0 %}
+      <p class="strip-title strip-before-data-table" style="margin-top:12px;">{{ labels.overall_assessment }}</p>
+      <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>{{ labels.qc_type }}</th>
+            <th class="num">{{ labels.nominal_conc }}</th>
+            <th class="num">{{ labels.mean_back_arithmetic }}</th>
+            <th class="num">{{ labels.mean_accuracy_pct }}</th>
+            <th>{{ labels.m10_pass_col }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for sr in b.stability_baseline.merged_baseline_summary_rows %}
+          <tr>
+            <td style="max-width:200px;">{{ sr.qc_level }}</td>
+            <td class="num">{{ sr.nominal_mean_str }}</td>
+            <td class="num">{{ sr.back_mean_str }}</td>
+            <td class="num">{{ sr.accuracy_mean_str }}</td>
+            <td class="{% if sr.all_pass %}pass{% else %}nopass{% endif %}">{% if sr.all_pass %}{{ labels.yes }}{% else %}{{ labels.no }}{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% endif %}
+      {% if b.stability_baseline.merged_baseline_sample_table and b.stability_baseline.merged_baseline_sample_table|length > 0 %}
+      <p class="strip-title strip-before-data-table" style="margin-top:20px;">{{ labels.per_injection_results }}</p>
+      <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>{{ labels.qc_type }}</th>
+            <th class="num">{{ labels.injection_order }}</th>
+            <th class="num">{{ labels.nominal_conc }}</th>
+            <th class="num peak-ratio-th">{{ analyte_is_ratio_header(analyte_display_zh, is_display_zh, labels) }}</th>
+            <th class="num">{{ labels.measured_conc }}</th>
+            <th class="num">{{ labels.per_injection_accuracy_pct }}</th>
+            <th class="wrap-th">{{ analyte_metric_header(analyte_display_zh, labels.analyte_chrom) }}</th>
+            <th class="wrap-th">{{ analyte_metric_header(is_display_zh, labels.analyte_chrom) }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in b.stability_baseline.merged_baseline_sample_table %}
+          <tr>
+            <td style="max-width:200px;">{{ row.sample_type }}</td>
+            <td class="num">{{ row.injection_order }}</td>
+            <td class="num">{{ row.nominal_str }}</td>
+            <td class="num">{{ row.response_str }}</td>
+            <td class="num">{{ row.back_str }}</td>
+            <td class="num">{{ row.per_needle_accuracy_str }}</td>
+            <td style="vertical-align:top;">
+              {% if row.figure_AC_rel %}
+              <img src="{{ row.figure_AC_rel }}" alt="{{ fig_alt_fresh_baseline(row.qc_level, analyte_display_zh, html_lang) }}" class="selectivity-fig" />
+              {% else %}<span class="muted">—</span>{% endif %}
+            </td>
+            <td style="vertical-align:top;">
+              {% if row.figure_IS_rel %}
+              <img src="{{ row.figure_IS_rel }}" alt="{{ fig_alt_fresh_baseline(row.qc_level, is_display_zh, html_lang) }}" class="selectivity-fig" />
+              {% else %}<span class="muted">—</span>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% endif %}
+    </div>
+      {% endif %}
+
+      {% if b.short_term_room_stability and b.short_term_room_stability.merged_sample_table|default([])|length > 0 %}
+    <div class="card card-m10-discretionary">
+      {{ batch3_display_only_stability(b.short_term_room_stability, labels.short_term_room_stability, analyte_display_zh, is_display_zh, labels, html_lang) }}
+    </div>
+      {% endif %}
+      {% if b.freeze_thaw_stability and b.freeze_thaw_stability.merged_sample_table|default([])|length > 0 %}
+    <div class="card card-m10-discretionary">
+      {{ batch3_display_only_stability(b.freeze_thaw_stability, labels.freeze_thaw_stability, analyte_display_zh, is_display_zh, labels, html_lang) }}
+    </div>
+      {% endif %}
+      {% if b.long_term_storage_stability and b.long_term_storage_stability.merged_sample_table|default([])|length > 0 %}
+    <div class="card card-m10-discretionary">
+      {{ batch3_display_only_stability(b.long_term_storage_stability, labels.long_term_storage_stability, analyte_display_zh, is_display_zh, labels, html_lang) }}
+    </div>
+      {% endif %}
+      {% if b.inbatch_qc and b.inbatch_qc.merged_sample_table|default([])|length > 0 %}
+    <div class="card {{ methodology_card_class(b.inbatch_qc.overall_all_pass) }}">
+      {{ methodology_inbatch_qc(b, analyte_display_zh, is_display_zh, labels, html_lang) }}
+    </div>
+      {% endif %}
+
+    {% elif not b.skipped and not b.linear_ok %}
+    <div class="card warn">
+      <p style="margin-top:10px;line-height:1.65;" class="nopass">{{ labels.linear_fail_batch_warn }}</p>
+    </div>
+    {% endif %}
+    {% endif %}
+    {% endfor %}
+    {% endif %}
+    {% if interbatch_qc %}
+    {{ methodology_interbatch_qc(interbatch_qc, m_s08, analyte_display_zh, is_display_zh, labels, html_lang, zh_section_nums[section_state.no], section_state.no) }}
+    {% endif %}
