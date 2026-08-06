@@ -54,8 +54,6 @@ Rscript requirements-r.R
 
 This installs CRAN packages such as `optparse`, `dplyr`, `data.table`, `future`, and `tidyverse`, and Bioconductor packages such as `xcms`, `MsExperiment`, `Spectra`, and `MSnbase`.
 
-`DeepMDRB` is not a required dependency. Background-removal logic used by DeepMS is included directly in the bundled R scripts.
-
 ### 4. Optional Model Files For Spectral Similarity Workflows
 
 Spec2Vec/MS2DeepScore workflows expect model files under:
@@ -67,7 +65,9 @@ ms_agent/model/
 Large model weights are not committed to this repository by default. Download the required pretrained model files from the upstream projects and place them in `ms_agent/model/`:
 
 - `spec2vec_UniqueInchikeys_ratio05_filtered_iter_50.model`: download the Spec2Vec UniqueInChIKey pretrained model from the Spec2Vec GNPS data-analysis release documented at https://github.com/iomega/spec2vec_gnps_data_analysis. 
-- `ms2deepscore_model.pt`: download the pretrained MS2DeepScore model documented at https://github.com/matchms/ms2deepscore. 
+- `ms2deepscore_model.pt`: download the pretrained MS2DeepScore model documented at https://github.com/matchms/ms2deepscore.
+
+The whole installation will take about 20 min.
 
 ## Demo and Test Data
 
